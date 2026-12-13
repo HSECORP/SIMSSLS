@@ -214,6 +214,20 @@ tr:hover td{background:#fffaf6}
 .syncchip{display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px;background:#e6f6ec;color:#146b3a;border:1px solid #9ed6b3}
 .syncchip.warn{background:#fff3d6;color:#8a5a00;border-color:#f0cf7a}
 .syncchip.busy{background:#e7f0ff;color:#1b4fa8;border-color:#a9c4f2}
+/* Header terang (tanpa latar merah) */
+.top{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 1px 4px rgba(80,20,10,.08)}
+.top .user{border-left-color:var(--line)}
+.top .ghost{border-color:#d9c6bb;color:var(--maroon-d)}
+.top .ghost:hover{background:#f6ece6}
+.top .iconb{color:var(--maroon)}
+.top .iconb:hover{background:#f6ece6}
+.top .bell{background:#f6ece6}
+.top .avatar{border-color:var(--maroon)}
+.top .user span{color:var(--muted);opacity:1}
+/* Banner Welcome: ganti dua warna ini untuk mengubah tampilan banner */
+:root{--hero-1:#4a0606;--hero-2:#9a1212}
+.hero{background:radial-gradient(ellipse at 85% 10%,rgba(242,169,0,.40) 0%,transparent 55%),linear-gradient(110deg,var(--hero-1) 0%,var(--hero-2) 65%,#b81818 100%)}
+.hero .tag{background:rgba(0,0,0,.30)}
 #auditapp{display:flex;flex-direction:column;padding:12px 14px;gap:10px;height:calc(100vh - 36px - 66px)}
 .au-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .au-bar b{font-size:16px;color:var(--maroon)}
