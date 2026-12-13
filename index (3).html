@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMS - Sentosa Integrated Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@1,700;1,800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* Ganti dengan alamat web app Apps Script Anda (berakhiran /exec) */
+const API_URL='https://script.google.com/macros/s/AKfycbxzhZXJ62GuC0FQcdwxVn6u2Gl_4BGJWXQF7syuj9w-nJzf19ihdadM0Z7sfdQ9BSz4/exec';
+const EIASMKP_URL='https://hseslsho-droid.github.io/E-IASMKP_PT_SENTOSA-LAJU-SEJAHTERA/';  /* alamat E-IASMKP (menu Audit) */
+/* Pengganti google.script.run: memanggil API Apps Script lewat fetch. */
+(function(){
+  function runner(h){
+    return new Proxy({},{get:function(_,name){
+      if(name==='withSuccessHandler')return function(f){return runner(Object.assign({},h,{ok:f}))};
+      if(name==='withFailureHandler')return function(f){return runner(Object.assign({},h,{fail:f}))};
+      return function(){
+        const args=[].slice.call(arguments);
+        const bad=function(m){(h.fail||function(e){console.error(e)})(new Error(m))};
+        fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:name,args:args})})
+          .then(function(r){return r.json()})
+          .then(function(j){if(j.ok){if(h.ok)h.ok(j.data)}else bad(j.error||'Terjadi kesalahan.')})
+          .catch(function(){bad('Tidak dapat terhubung ke server. Periksa koneksi atau alamat API.')});
+      };
+    }});
+  }
+  window.google={script:{run:runner({})}};
+})();
+</script>
+<style>
+:root{--maroon:#7a0c0c;--maroon-d:#4a0606;--gold:#f2a900;--gold-l:#ffd25a;--cream:#fbf3ec;--ink:#2b1a1a;--muted:#7d6a66;--green:#1f9d55;--line:#e9d9cf}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Barlow',system-ui,sans-serif;color:var(--ink);background:#f3ebe5;font-size:14px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.spacer{flex:1}
+
+.app{display:grid;grid-template-columns:230px 1fr;grid-template-rows:1fr 36px;min-height:100vh}
+.side{background:linear-gradient(180deg,#7f0d0d 0%,#5a0808 70%,#3d0505 100%);color:#fff;display:flex;flex-direction:column;padding:18px 10px}
+.logo{text-align:center;padding:4px 8px 16px}
+.logo .mark{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:44px;line-height:.9;color:var(--gold-l);letter-spacing:1px;text-shadow:0 2px 0 #6b4a00}
+.logo .mark b{display:block;color:#fff;font-size:34px;text-shadow:none}
+.logo small{display:block;font-size:12px;margin-top:6px;opacity:.9}
+.nav{list-style:none;display:flex;flex-direction:column;gap:3px;margin-top:6px;overflow:auto}
+.nav button{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;text-align:left;font-weight:500;color:#f6e6e1}
+.nav button:hover{background:rgba(255,255,255,.08)}
+.nav button.on{background:linear-gradient(90deg,#f2a900,#e39500);color:#fff;font-weight:700}
+.nav .ic{width:22px;text-align:center;font-size:17px}
+.nav .chev{margin-left:auto;opacity:.7}
+.motto{margin-top:auto;padding:14px 8px 4px;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:700;font-size:19px;line-height:1.1;color:var(--gold-l);transform:rotate(-6deg);transform-origin:left bottom}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:20px;padding:12px 22px;background:linear-gradient(90deg,#7a0c0c,#5a0808 70%,#8a1010);color:#fff}
+.top .org{display:flex;gap:12px;align-items:center;padding-right:20px;border-right:1px solid rgba(255,255,255,.25)}
+.top .org .big{font-size:32px}
+.top .org b{display:block;font-size:16px}
+.top .org span{font-size:12px;opacity:.8}
+.top .site{display:flex;gap:8px;align-items:center}
+.bell{position:relative;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.3);font-size:19px}
+.bell i{position:absolute;top:-2px;right:-2px;background:#e11d2e;border-radius:50%;min-width:20px;height:20px;font:700 12px/20px 'Barlow';text-align:center;font-style:normal}
+.user{display:flex;align-items:center;gap:10px;padding-left:18px;border-left:1px solid rgba(255,255,255,.25)}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--gold);color:var(--maroon-d);font-weight:700;display:grid;place-items:center;border:2px solid #fff}
+.user b{display:block}.user span{font-size:12px;opacity:.8}
+.addbtn{background:var(--gold);color:var(--maroon-d);font-weight:700;padding:9px 14px;border-radius:8px}
+.addbtn:hover{background:var(--gold-l)}
+
+.content{padding:0 14px 14px;overflow:auto;flex:1}
+.hero{position:relative;height:230px;margin:0 -14px;display:flex;flex-direction:column;justify-content:center;padding:0 40px;color:#fff;overflow:hidden;
+  background:linear-gradient(90deg,rgba(40,10,5,.85) 0%,rgba(40,10,5,.35) 55%,rgba(40,10,5,.1) 100%),radial-gradient(ellipse at 80% 20%,#e9b06a 0%,transparent 45%),linear-gradient(170deg,#4c5a38 0%,#8a6a45 45%,#c28a55 70%,#6a4a30 100%)}
+.hero h1{font-size:34px;font-weight:600}
+.hero h1 em{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:76px;line-height:.9;vertical-align:-10px;margin-left:10px;background:linear-gradient(180deg,#fff0b8,#f2a900 60%,#c47d00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:22px;font-style:italic;font-weight:500;margin-top:6px}
+.hero .tag{position:absolute;left:0;bottom:0;background:linear-gradient(90deg,#c01818,#8a0c0c);padding:12px 70px 12px 40px;font-style:italic;font-size:17px;line-height:1.25;clip-path:polygon(0 0,92% 0,100% 100%,0 100%)}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}
+.kpi{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 6px rgba(80,20,10,.12)}
+.kpi.dark{background:linear-gradient(135deg,#8a1010,#5c0909);color:#fff;border-color:transparent}
+.kpi .ico{font-size:40px}
+.kpi small{display:block;font-weight:500;font-size:14px}
+.kpi .v{font-size:34px;font-weight:700;line-height:1.1}
+.kpi .d{font-size:12.5px}
+.up{color:#2fd37a}.down{color:#e0342b}
+.kpi.dark .down{color:#ff8a80}
+.kpi:not(.dark) .up{color:var(--green)}
+.skeleton .v{opacity:.35}
+
+.grid{display:grid;grid-template-columns:1.9fr 1.2fr 1.3fr;gap:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(80,20,10,.1);min-width:0}
+.panel>header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(90deg,#7a0c0c,#5a0808);color:#fff;font-weight:600;font-size:15px}
+.panel>header a{margin-left:auto;font-size:12.5px;opacity:.9}
+.panel .body{padding:12px 14px}
+.chartbox{height:230px;position:relative}
+.mod{display:grid;grid-template-columns:38px 1fr 44px;gap:10px;align-items:center;margin-bottom:10px}
+.mod .mi{width:34px;height:34px;border-radius:50%;background:#efe7e1;display:grid;place-items:center}
+.mod .bar{height:7px;border-radius:5px;background:#e8e0da;margin-top:3px;overflow:hidden}
+.mod .bar i{display:block;height:100%;border-radius:5px}
+.mod .pc{text-align:right;font-size:12.5px}
+.act{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid #f0e6df}
+.act:last-child{border:0}
+.act .ai{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px}
+.act b{display:block;font-size:13.5px}
+.act span{display:block;font-size:12.5px;color:var(--muted)}
+
+.quick{margin-top:12px;background:linear-gradient(90deg,#7a0c0c,#5a0808);border-radius:12px;padding:10px 14px 14px;color:#fff}
+.quick h3{font-size:15px;margin:2px 0 8px}
+.qgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.qbtn{display:flex;align-items:center;gap:8px;padding:10px;background:var(--cream);color:var(--ink);border-radius:9px;text-align:left;font-weight:600;font-size:13px;line-height:1.2}
+.qbtn:hover{background:#fff}
+.qbtn span.i{font-size:24px}
+.qbtn .chev{margin-left:auto;color:var(--maroon)}
+
+.foot{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 20px;background:#3b0505;color:#f6e6e1;font-size:12.5px}
+.foot .r{margin-left:auto;display:flex;gap:16px;align-items:center}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px}
+.dot.off{background:#ef4444}
+
+.modal{position:fixed;inset:0;background:rgba(30,5,5,.55);display:none;place-items:center;z-index:20;padding:16px}
+.modal.open{display:grid}
+.card{background:#fff;border-radius:14px;width:min(460px,100%);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.card h2{font-size:19px;color:var(--maroon);margin-bottom:12px}
+.card label{display:block;font-weight:600;margin:10px 0 4px}
+.card select,.card textarea,.card input{width:100%;padding:9px 10px;border:1px solid #d9c6bb;border-radius:8px;font:inherit}
+.card textarea{min-height:90px;resize:vertical}
+.card .row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.btn{padding:9px 16px;border-radius:8px;font-weight:600}
+.btn.pri{background:var(--maroon);color:#fff}.btn.pri:disabled{opacity:.6}
+.btn.sec{background:#efe7e1}
+.err{color:#b01616;font-size:13px;margin-top:8px;min-height:18px}
+.toast{position:fixed;bottom:50px;left:50%;transform:translateX(-50%) translateY(20px);background:#2b1a1a;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:.25s;z-index:40;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+@media (max-width:1180px){.grid{grid-template-columns:1fr 1fr}.grid .panel:first-child{grid-column:1/-1}.qgrid{grid-template-columns:repeat(4,1fr)}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}.side{display:none}
+  .top{flex-wrap:wrap;gap:10px;padding:10px 14px}.top .org{border:0;padding:0}.user{border:0;padding:0}
+  .hero{height:200px;padding:0 20px}.hero h1{font-size:24px}.hero h1 em{font-size:54px}.hero p{font-size:16px}.hero .tag{font-size:13px;padding:8px 40px 8px 20px}
+  .grid{grid-template-columns:1fr}.qgrid{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>
+[hidden]{display:none!important}
+.nav .grp{margin:14px 12px 4px;font-size:12.5px;font-weight:600;color:var(--gold-l)}
+.ghost{border:1px solid rgba(255,255,255,.4);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
+.ghost:hover{background:rgba(255,255,255,.12)}
+
+/* Login */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px;
+  background:radial-gradient(circle at 15% 10%,#f6dcdc 0,transparent 42%),radial-gradient(circle at 90% 95%,#e6cccc 0,transparent 45%),#f1e8e8}
+.lcard{width:min(520px,100%);background:#fdfdfd;border-radius:22px;padding:34px 40px 26px;box-shadow:0 18px 50px rgba(80,20,20,.2)}
+.lbrand{display:flex;align-items:center;justify-content:center;gap:16px}
+.slsmark{width:64px;height:64px;border-radius:50%;background:#d11f26;display:grid;place-items:center;color:#fff;font:italic 800 40px/1 'Barlow Condensed',sans-serif;box-shadow:inset -6px -6px 0 rgba(0,0,0,.12)}
+.ltitle{font:italic 800 46px/1 'Barlow Condensed',sans-serif;color:#141014;letter-spacing:.5px}
+.lsub{font-size:11px;font-weight:600;letter-spacing:1.6px;color:#555;margin-top:2px}
+.lwel{text-align:center;color:#d11f26;font-size:19px;margin:22px 0 18px}
+.lcard hr{border:0;border-top:3px solid #1c1a26;margin-bottom:16px}
+.lsec{font-size:16px;margin-bottom:18px}
+.lcard label{display:block;font-weight:500;font-size:16px;margin:14px 0 8px}
+.lcard label i{color:#d11f26;font-style:normal;margin-right:6px}
+.lcard input{width:100%;padding:14px 16px;border:0;border-radius:10px;background:#edf2ff;font:inherit;font-size:16px;box-shadow:0 3px 8px rgba(40,40,80,.12)}
+.pwbox{position:relative}
+.pwbox input{padding-right:50px}
+.pwbox button{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:20px;opacity:.7;padding:4px 6px}
+.lbtn{width:100%;margin-top:18px;padding:15px;border-radius:10px;background:#8f1d22;color:#fff;font-weight:700;font-size:18px;box-shadow:0 4px 10px rgba(80,10,10,.3)}
+.lbtn:hover{background:#7a171c}.lbtn:disabled{opacity:.65}
+.lfoot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;font-size:15px;color:#333}
+.lhelp{color:#5b6b85;margin-top:6px}
+.slslogo{font:italic 800 34px/1 'Barlow Condensed',sans-serif;color:#2b0b0b;border-left:6px solid #d11f26;padding-left:8px}
+
+/* Admin */
+#admin{padding:18px 20px}
+.adm-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.adm-h h2{font-size:22px;color:var(--maroon)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;border-bottom:2px solid var(--line)}
+.tabs button{padding:9px 16px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--maroon);border-color:var(--maroon)}
+.tblwrap{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#f6ece6;text-align:left;padding:10px 12px;font-weight:600;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid #f0e6df;vertical-align:top}
+tr:hover td{background:#fffaf6}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600}
+.badge.on{background:#dff5e8;color:#157a42}.badge.off{background:#f3dcdc;color:#a01c1c}
+.acts button{padding:4px 10px;margin-right:4px;border-radius:6px;background:#f1e7e1;font-size:12.5px;font-weight:600}
+.acts button:hover{background:#e8d6cc}
+.mut{color:var(--muted)}
+.chks{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;max-height:210px;overflow:auto;padding:8px;border:1px solid #d9c6bb;border-radius:8px}
+.chks.one{grid-template-columns:1fr}
+.chk{display:flex!important;align-items:center;gap:8px;font-weight:400!important;margin:2px 0!important}
+.chk input{width:auto!important;box-shadow:none!important}
+.card .fld{margin-top:2px}
+.card.wide{width:min(560px,100%);max-height:92vh;overflow:auto}
+.secret{font:600 22px/1.2 ui-monospace,Consolas,monospace;background:#fbf3ec;border:1px dashed var(--maroon);padding:12px;border-radius:8px;text-align:center;margin:12px 0;user-select:all}
+#auditapp{display:flex;flex-direction:column;padding:12px 14px;gap:10px;height:calc(100vh - 36px - 66px)}
+.au-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.au-bar b{font-size:16px;color:var(--maroon)}
+.au-bar a.btn{text-decoration:none;display:inline-block}
+#au-frame{flex:1;width:100%;min-height:480px;border:1px solid var(--line);border-radius:12px;background:#fff}
+</style>
+
+</head>
+<body>
+<main class="login" id="login" hidden>
+  <div class="lcard">
+    <div class="lbrand">
+      <div class="slsmark">S</div>
+      <div><div class="ltitle">SIMS</div><div class="lsub">SENTOSA INTEGRATED MANAGEMENT SYSTEM</div></div>
+    </div>
+    <p class="lwel">Selamat Datang di SIMS</p>
+    <hr>
+    <p class="lsec">Masuk ke Akun Anda</p>
+    <form id="lform" novalidate>
+      <label for="l-email"><i>*</i>Email</label>
+      <input id="l-email" type="email" autocomplete="username" required>
+      <label for="l-pw"><i>*</i>Kata sandi</label>
+      <div class="pwbox">
+        <input id="l-pw" type="password" autocomplete="current-password" required>
+        <button type="button" id="l-eye" aria-label="Tampilkan kata sandi">👁</button>
+      </div>
+      <div class="err" id="l-err" role="alert"></div>
+      <button class="lbtn" id="l-btn" type="submit">Masuk →</button>
+    </form>
+    <div class="lfoot">
+      <div><div>© 2026 PT Sentosa Laju Sejahtera</div><div class="lhelp">Lupa kata sandi? Hubungi Admin HSE/SMKP.</div></div>
+      <div class="slslogo">SLS</div>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="pwmodal" role="dialog" aria-modal="true" aria-labelledby="pwt">
+  <div class="card">
+    <h2 id="pwt">Ubah kata sandi</h2>
+    <p class="mut" id="pw-note" hidden>Anda menggunakan sandi sementara. Buat kata sandi baru untuk melanjutkan.</p>
+    <label for="p-old">Kata sandi saat ini</label><input id="p-old" type="password" autocomplete="current-password">
+    <label for="p-new">Kata sandi baru</label><input id="p-new" type="password" autocomplete="new-password">
+    <label for="p-new2">Ulangi kata sandi baru</label><input id="p-new2" type="password" autocomplete="new-password">
+    <p class="mut" style="margin-top:6px">Minimal 8 karakter, mengandung huruf dan angka.</p>
+    <div class="err" id="p-err" role="alert"></div>
+    <div class="row"><button class="btn sec" id="p-cancel">Batal</button><button class="btn pri" id="p-save">Simpan kata sandi</button></div>
+  </div>
+</div>
+
+<div class="modal" id="amodal" role="dialog" aria-modal="true" aria-labelledby="at">
+  <div class="card wide">
+    <h2 id="at">Form</h2>
+    <div id="a-form"></div>
+    <div class="err" id="a-err" role="alert"></div>
+    <div class="row"><button class="btn sec" id="a-cancel">Batal</button><button class="btn pri" id="a-save">Simpan</button></div>
+  </div>
+</div>
+
+<div class="modal" id="smodal" role="dialog" aria-modal="true" aria-labelledby="st">
+  <div class="card">
+    <h2 id="st">Sandi sementara</h2>
+    <p id="s-info"></p>
+    <div class="secret" id="s-pw"></div>
+    <p class="mut">Sandi ini hanya tampil sekali. Berikan kepada pengguna lewat jalur yang aman; mereka wajib menggantinya saat login pertama.</p>
+    <div class="row"><button class="btn sec" id="s-copy">Salin sandi</button><button class="btn pri" id="s-close">Selesai</button></div>
+  </div>
+</div>
+
+
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <div class="logo"><div class="mark">SLS<b>SIMS</b></div><small>Sentosa Integrated<br>Management System</small></div>
+    <ul class="nav" id="nav"></ul>
+    <div class="motto">Think Safe,<br>Work Safe,<br>Go Home Safe</div>
+  </aside>
+
+  <section class="main">
+    <header class="top">
+      <div class="org"><span class="big">🏭</span><div><b id="company">-</b><span id="business">-</span></div></div>
+      <div class="site"><span>📍</span><b id="site">-</b></div>
+      <div class="spacer"></div>
+      <button class="addbtn" id="openAdd" hidden>+ Lapor cepat</button>
+      <button class="bell" aria-label="Insiden terbuka" title="Insiden terbuka">🔔<i id="notif">0</i></button>
+      <div class="user"><div class="avatar" id="avatar">?</div><div><b id="uname">-</b><span id="urole">-</span></div></div>
+      <button class="ghost" id="chpw">Ubah sandi</button>
+      <button class="ghost" id="logout">Keluar</button>
+    </header>
+
+    <div class="content" id="admin" hidden></div>
+
+    <div class="content auditapp" id="auditapp" hidden>
+      <div class="au-bar">
+        <b>📝 Audit · E-IASMKP</b>
+        <span class="mut">Akun E-IASMKP terpisah dari akun SIMS. Masuk sekali di sini, sesi tersimpan di browser.</span>
+        <span class="spacer"></span>
+        <button class="btn sec" id="au-reload" type="button">Muat ulang</button>
+        <a class="btn pri" id="au-open" target="_blank" rel="noopener noreferrer">Buka di tab baru ↗</a>
+      </div>
+      <iframe id="au-frame" title="E-IASMKP - SMKP Audit Management System"
+        allow="microphone; camera; clipboard-write; fullscreen"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"
+        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+
+    <div class="content" id="content">
+      <div class="hero">
+        <h1>Welcome to <em>SIMS</em></h1>
+        <p>Sentosa Integrated Management System</p>
+        <div class="tag">Integrated Management for a Safer,<br>Healthier and More Productive Workplace</div>
+      </div>
+
+      <div class="kpis skeleton" id="kpis">
+        <div class="kpi dark"><span class="ico">🛡️</span><div><small>Safety Performance</small><div class="v" id="k-safety">--</div><div class="d" id="d-safety"></div></div></div>
+        <div class="kpi"><span class="ico">⛑️</span><div><small>Open Observation</small><div class="v" id="k-obs">--</div><div class="d" id="d-obs"></div></div></div>
+        <div class="kpi dark"><span class="ico">⚠️</span><div><small>Open Incident</small><div class="v" id="k-inc">--</div><div class="d" id="d-inc"></div></div></div>
+        <div class="kpi"><span class="ico">📋</span><div><small>Open Finding</small><div class="v" id="k-fnd">--</div><div class="d" id="d-fnd"></div></div></div>
+      </div>
+
+      <div class="grid">
+        <article class="panel"><header>📊 HSE Performance Trend <a>Last 12 Months</a></header><div class="body"><div class="chartbox"><canvas id="chart"></canvas></div></div></article>
+        <article class="panel"><header>🧩 Module Status <a>View All</a></header><div class="body" id="modules"></div></article>
+        <article class="panel"><header>🕘 Recent Activities <a>View All</a></header><div class="body" id="acts"></div></article>
+      </div>
+
+      <div class="quick"><h3>Quick Access</h3><div class="qgrid" id="quick"></div></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>SIMS <span id="ver">v1.1.0</span></span><span id="foot-co"></span>
+    <div class="r"><span><i class="dot" id="dot"></i><span id="sys">Connecting…</span></span><span id="lastlogin"></span></div>
+  </footer>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="card">
+    <h2 id="mt">Lapor cepat</h2>
+    <label for="f-type">Jenis laporan</label>
+    <select id="f-type"><option value="observation">Observation</option><option value="incident">Incident</option><option value="finding">Finding</option></select>
+    <label for="f-site">Site</label><select id="f-site"></select>
+    <label for="f-dept">Departemen</label><select id="f-dept"></select>
+    <label for="f-desc">Deskripsi</label>
+    <textarea id="f-desc" maxlength="500" placeholder="Apa yang terjadi, di mana, dan unit atau orang yang terlibat"></textarea>
+    <div class="err" id="f-err" role="alert"></div>
+    <div class="row"><button class="btn sec" id="f-cancel">Batal</button><button class="btn pri" id="f-save">Simpan laporan</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* Auth + Corporate & Master Data. Helper $, esc, toast ada di skrip utama (dipakai saat runtime). */
+let TOKEN=null, ME=null, REFS=null, ROWS=[], EDIT=null, FORCED=false;
+const CUR={mod:'dashboard',tab:null};
+const SKEY='sims_token';
+
+const NAVS=[['🏠','Dashboard','dashboard'],['🛡️','HSE Management'],['⚠️','Risk Management'],['💡','Improvement'],['🎓','Competency'],['✅','Compliance'],['📝','Audit','audit-app'],['📁','Document Control'],['📈','Reporting']];
+const MODS={
+  users:{icon:'👤',title:'User Management',perm:'users.manage',tabs:['users']},
+  org:{icon:'🏢',title:'Organization & Department',perm:'org.manage',tabs:['departments']},
+  emp:{icon:'🪪',title:'Employee & Position',perm:'org.manage',tabs:['positions','employees']},
+  site:{icon:'⛏️',title:'Site & Project',perm:'site.manage',tabs:['sites','projects']},
+  roles:{icon:'🔐',title:'Role & Access',perm:'roles.manage',tabs:['roles']},
+  master:{icon:'🗂️',title:'Master Data Config',perm:'config.manage',tabs:['master']},
+  audit:{icon:'🧾',title:'Audit Log',perm:'audit.view',tabs:['audit']}
+};
+/* cols: [key,label,type,ref]  fields: [key,label,type,required,ref] */
+const ENT={
+  users:{lbl:'Pengguna',cols:[['Name','Nama'],['Email','Email'],['RoleID','Role','ref','roles'],['SiteScope','Akses site','scope','sites'],['DeptScope','Akses departemen','scope','departments'],['LastLogin','Login terakhir','dt'],['Active','Status','bool']],
+    f:[['Name','Nama lengkap','text',1],['Email','Email','email',1],['RoleID','Role','ref',1,'roles'],['SiteScope','Akses site','scope',0,'sites'],['DeptScope','Akses departemen','scope',0,'departments'],['Active','Akun aktif','bool']]},
+  roles:{lbl:'Role',cols:[['Name','Role'],['Permissions','Hak akses','perms'],['Active','Status','bool']],
+    f:[['Name','Nama role','text',1],['Permissions','Hak akses','perms'],['Active','Role aktif','bool']]},
+  departments:{lbl:'Departemen',cols:[['Name','Departemen'],['Code','Kode'],['Active','Status','bool']],
+    f:[['Name','Nama departemen','text',1],['Code','Kode','text'],['Active','Aktif','bool']]},
+  positions:{lbl:'Posisi',cols:[['Name','Posisi'],['DepartmentID','Departemen','ref','departments'],['Active','Status','bool']],
+    f:[['Name','Nama posisi','text',1],['DepartmentID','Departemen','ref',1,'departments'],['Active','Aktif','bool']]},
+  employees:{lbl:'Karyawan',cols:[['NIK','NIK'],['Name','Nama'],['PositionID','Posisi','ref','positions'],['DepartmentID','Departemen','ref','departments'],['SiteID','Site','ref','sites'],['Active','Status','bool']],
+    f:[['NIK','NIK','text'],['Name','Nama lengkap','text',1],['PositionID','Posisi','ref',0,'positions'],['DepartmentID','Departemen','ref',0,'departments'],['SiteID','Site','ref',0,'sites'],['Phone','No. telepon','text'],['Active','Aktif','bool']]},
+  sites:{lbl:'Site',cols:[['Name','Site'],['Code','Kode'],['Location','Lokasi'],['Active','Status','bool']],
+    f:[['Name','Nama site','text',1],['Code','Kode','text'],['Location','Lokasi','text'],['Active','Aktif','bool']]},
+  projects:{lbl:'Project',cols:[['Name','Project'],['SiteID','Site','ref','sites'],['Start','Mulai','date'],['End','Selesai','date'],['Active','Status','bool']],
+    f:[['Name','Nama project','text',1],['SiteID','Site','ref',1,'sites'],['Start','Tanggal mulai','date'],['End','Tanggal selesai','date'],['Active','Aktif','bool']]},
+  master:{lbl:'Master data',cols:[['Group','Grup'],['Value','Nilai'],['Description','Keterangan'],['Active','Status','bool']],
+    f:[['Group','Grup (mis. Incident Category)','text',1],['Value','Nilai','text',1],['Description','Keterangan','text'],['Active','Aktif','bool']]},
+  audit:{lbl:'Audit log',ro:1,cols:[['Time','Waktu','dt'],['UserID','User'],['Action','Aksi'],['Detail','Detail']],f:[]}
+};
+const TABNAME={users:'Pengguna',roles:'Role',departments:'Departemen',positions:'Posisi',employees:'Karyawan',sites:'Site',projects:'Project',master:'Master data',audit:'Audit log'};
+
+const can=p=>!!ME&&(ME.perms.indexOf('*')>-1||ME.perms.indexOf(p)>-1);
+const errMsg=e=>String(e&&e.message||e).replace(/^Error:\s*/,'');
+
+/* ---------- Sesi ---------- */
+function clearSession(){TOKEN=null;ME=null;try{sessionStorage.removeItem(SKEY)}catch(e){}}
+function sessionGone(err){
+  if(String(err&&err.message||err).indexOf('SESSION_EXPIRED')<0)return false;
+  clearSession();showLogin();toast('Sesi berakhir. Silakan masuk kembali.');return true;
+}
+function fail(err){if(!sessionGone(err))toast(errMsg(err))}
+function resetAudit(){const f=$('au-frame');if(f)f.src='about:blank'}
+function showLogin(){resetAudit();
+  ['pwmodal','amodal','smodal','modal'].forEach(i=>$(i).classList.remove('open'));
+  $('app').hidden=true;$('login').hidden=false;$('l-pw').value='';$('l-err').textContent='';$('l-email').focus();
+}
+function enter(u){
+  ME=u;$('login').hidden=true;$('app').hidden=false;buildNav();
+  const first=can('dashboard.view')?'dashboard':Object.keys(MODS).filter(k=>can(MODS[k].perm))[0];
+  if(first)go(first);else{showPane('admin');$('admin').innerHTML='<p class="mut">Akun Anda belum memiliki hak akses. Hubungi Admin HSE/SMKP.</p>'}
+  if(u.mustChange)openPw(true);
+}
+function boot(){
+  initApp();
+  let t=null;try{t=sessionStorage.getItem(SKEY)}catch(e){}
+  if(!t){showLogin();return}
+  google.script.run.withSuccessHandler(u=>{if(!u){clearSession();showLogin();return}TOKEN=t;enter(u)}).withFailureHandler(showLogin).bootstrap(t);
+}
+
+/* ---------- Navigasi ---------- */
+function buildNav(){
+  const li=(ic,nm,mod,chev)=>`<li><button data-mod="${mod||''}" data-name="${esc(nm)}"><span class="ic">${ic}</span>${esc(nm)}${chev?'<span class="chev">›</span>':''}</button></li>`;
+  let h='';
+  NAVS.forEach(n=>{if(n[2]==='dashboard'&&!can('dashboard.view'))return;if(n[2]==='audit-app'&&!can('eiasmkp.access'))return;h+=li(n[0],n[1],n[2],!n[2])});
+  const adm=Object.keys(MODS).filter(k=>can(MODS[k].perm));
+  if(adm.length){h+='<li class="grp">Corporate & Master Data</li>';adm.forEach(k=>{h+=li(MODS[k].icon,MODS[k].title,k)})}
+  $('nav').innerHTML=h;
+}
+function showPane(id){['content','admin','auditapp'].forEach(x=>$(x).hidden=(x!==id))}
+function openAudit(){
+  const f=$('au-frame');
+  if(f.getAttribute('src')!==EIASMKP_URL)f.src=EIASMKP_URL;     // dimuat sekali, sesi login E-IASMKP tetap hidup
+  $('au-open').href=EIASMKP_URL;
+  showPane('auditapp');
+}
+function go(mod){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.mod===mod));
+  if(mod==='dashboard'){showPane('content');load();return}
+  if(mod==='audit-app'){
+    if(!can('eiasmkp.access'))return toast('Anda tidak punya akses ke modul Audit.');
+    openAudit();return;
+  }
+  CUR.mod=mod;CUR.tab=MODS[mod].tabs[0];
+  showPane('admin');
+  google.script.run.withSuccessHandler(r=>{REFS=r;drawAdmin()}).withFailureHandler(fail).adminRefs(TOKEN);
+}
+
+/* ---------- Halaman admin ---------- */
+function drawAdmin(){
+  $('admin').innerHTML='<p class="mut">Memuat…</p>';
+  google.script.run.withSuccessHandler(r=>{ROWS=r;paintAdmin()}).withFailureHandler(fail).adminList(TOKEN,CUR.tab);
+}
+function refName(ref,id){const x=(REFS[ref]||[]).find(r=>r.id===id);return x?x.name:(id||'-')}
+function scopeName(ref,v){
+  if(String(v).toUpperCase()==='ALL')return 'Semua';
+  const ids=String(v||'').split(',').filter(Boolean);
+  return ids.length?ids.map(i=>refName(ref,i)).join(', '):'<span class="mut">Tidak ada</span>';
+}
+function cell(c,v){
+  switch(c[2]){
+    case 'bool':return `<span class="badge ${v?'on':'off'}">${v?'Aktif':'Nonaktif'}</span>`;
+    case 'ref':return esc(refName(c[3],v));
+    case 'scope':return scopeName(c[3],v);
+    case 'perms':return v==='*'?'Semua hak akses':String(v||'').split(',').filter(Boolean).length+' hak akses';
+    case 'dt':return esc(String(v||'-').replace('T',' ').slice(0,16));
+    case 'date':return esc(String(v||'-').slice(0,10));
+    default:return esc(v);
+  }
+}
+function paintAdmin(){
+  const m=MODS[CUR.mod],e=ENT[CUR.tab];
+  const tabs=m.tabs.length>1?`<div class="tabs">${m.tabs.map(t=>`<button data-tab="${t}" class="${t===CUR.tab?'on':''}">${TABNAME[t]}</button>`).join('')}</div>`:'';
+  const head=e.cols.map(c=>`<th>${esc(c[1])}</th>`).join('')+(e.ro?'':'<th>Aksi</th>');
+  const body=ROWS.map(r=>{
+    const tds=e.cols.map(c=>`<td>${cell(c,r[c[0]])}</td>`).join('');
+    let act='';
+    if(!e.ro){
+      act=`<td class="acts"><button data-act="edit" data-id="${esc(r.ID)}">Ubah</button><button data-act="toggle" data-id="${esc(r.ID)}">${r.Active?'Nonaktifkan':'Aktifkan'}</button>${CUR.tab==='users'?`<button data-act="reset" data-id="${esc(r.ID)}">Reset sandi</button>`:''}</td>`;
+    }
+    return `<tr>${tds}${act}</tr>`;
+  }).join('')||`<tr><td colspan="${e.cols.length+1}" class="mut">Belum ada data. Klik "Tambah" untuk membuat yang pertama.</td></tr>`;
+  $('admin').innerHTML=`<div class="adm-h"><h2>${esc(m.title)}</h2><div class="spacer"></div>${e.ro?'':`<button class="addbtn" data-act="add">+ Tambah ${esc(e.lbl.toLowerCase())}</button>`}</div>${tabs}<div class="tblwrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function onAdminClick(ev){
+  const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.tab){CUR.tab=t.dataset.tab;drawAdmin();return}
+  const act=t.dataset.act,id=t.dataset.id;
+  if(act==='add')openForm(null);
+  else if(act==='edit')openForm(ROWS.find(r=>r.ID===id));
+  else if(act==='toggle'){
+    google.script.run.withSuccessHandler(()=>drawAdmin()).withFailureHandler(fail).adminToggle(TOKEN,CUR.tab,id);
+  }else if(act==='reset'){
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Klik lagi untuk reset';setTimeout(()=>{t.dataset.sure='';t.textContent='Reset sandi'},3500);return}
+    google.script.run.withSuccessHandler(r=>showSecret('Sandi direset','Sandi sementara untuk '+r.email+':',r.tempPassword)).withFailureHandler(fail).adminResetPassword(TOKEN,id);
+  }
+}
+
+/* ---------- Form ---------- */
+function fieldHtml(f,rec){
+  const [k,l,t,req,ref]=f,v=rec?rec[k]:(t==='bool'?true:'');
+  const lab=`<label for="x-${k}">${esc(l)}${req?' *':''}</label>`;
+  if(t==='bool')return `<label class="chk" style="margin-top:12px!important"><input type="checkbox" id="x-${k}" ${v?'checked':''}> ${esc(l)}</label>`;
+  if(t==='ref'){
+    const opts=(REFS[ref]||[]).filter(r=>r.active||r.id===v).map(r=>`<option value="${esc(r.id)}" ${r.id===v?'selected':''}>${esc(r.name)}${r.active?'':' (nonaktif)'}</option>`).join('');
+    return lab+`<select id="x-${k}"><option value="">${req?'Pilih…':'(kosong)'}</option>${opts}</select>`;
+  }
+  if(t==='scope'){
+    const all=String(v).toUpperCase()==='ALL',sel=String(v||'').split(',');
+    return lab+`<div class="chks one" id="x-${k}" data-scope="1"><label class="chk"><input type="checkbox" value="ALL" ${all?'checked':''}> Semua</label>${(REFS[ref]||[]).filter(r=>r.active).map(r=>`<label class="chk"><input type="checkbox" value="${esc(r.id)}" ${!all&&sel.indexOf(r.id)>-1?'checked':''} ${all?'disabled':''}> ${esc(r.name)}</label>`).join('')}</div>`;
+  }
+  if(t==='perms'){
+    const all=v==='*',sel=String(v||'').split(',');
+    return lab+`<div class="chks one" id="x-${k}" data-perms="${all?'*':''}">${REFS.perms.map(p=>`<label class="chk"><input type="checkbox" value="${esc(p.key)}" ${all||sel.indexOf(p.key)>-1?'checked':''} ${all?'disabled':''}> ${esc(p.label)}</label>`).join('')}${all?'<span class="mut">Role Super Admin selalu memiliki semua hak akses.</span>':''}</div>`;
+  }
+  return lab+`<input id="x-${k}" type="${t==='date'?'date':t==='email'?'email':'text'}" value="${esc(String(v||'').slice(0,t==='date'?10:200))}" maxlength="200">`;
+}
+function openForm(rec){
+  EDIT=rec;const e=ENT[CUR.tab];
+  $('at').textContent=(rec?'Ubah ':'Tambah ')+e.lbl.toLowerCase();
+  $('a-form').innerHTML=e.f.map(f=>fieldHtml(f,rec)).join('');
+  $('a-err').textContent='';$('amodal').classList.add('open');
+  const first=$('a-form').querySelector('input,select');if(first)first.focus();
+}
+function collect(){
+  const e=ENT[CUR.tab],rec={ID:EDIT?EDIT.ID:''};
+  e.f.forEach(f=>{
+    const k=f[0],t=f[2],el=$('x-'+k);
+    if(t==='bool')rec[k]=el.checked;
+    else if(t==='scope'){
+      const all=el.querySelector('[value=ALL]').checked;
+      rec[k]=all?'ALL':[].map.call(el.querySelectorAll('input:checked'),i=>i.value).join(',');
+    }else if(t==='perms'){
+      rec[k]=el.dataset.perms==='*'?'*':[].map.call(el.querySelectorAll('input:checked'),i=>i.value).join(',');
+    }else rec[k]=el.value;
+  });
+  return rec;
+}
+function saveForm(){
+  const e=ENT[CUR.tab],rec=collect();
+  for(const f of e.f){if(f[3]&&f[2]!=='bool'&&!String(rec[f[0]]||'').trim()){$('a-err').textContent=f[1]+' wajib diisi.';return}}
+  const b=$('a-save');b.disabled=true;b.textContent='Menyimpan…';
+  const done=()=>{b.disabled=false;b.textContent='Simpan'};
+  google.script.run.withSuccessHandler(r=>{
+    done();$('amodal').classList.remove('open');drawAdmin();toast('Data tersimpan: '+r.id);
+    if(r.tempPassword)showSecret('Pengguna dibuat','Sandi sementara untuk '+rec.Email+':',r.tempPassword);
+    google.script.run.withSuccessHandler(x=>{REFS=x}).adminRefs(TOKEN);
+  }).withFailureHandler(err=>{done();if(sessionGone(err))return;$('a-err').textContent=errMsg(err)}).adminSave(TOKEN,CUR.tab,rec);
+}
+function showSecret(title,info,pw){$('st').textContent=title;$('s-info').textContent=info;$('s-pw').textContent=pw;$('smodal').classList.add('open')}
+
+/* ---------- Ubah sandi ---------- */
+function openPw(forced){
+  FORCED=!!forced;['p-old','p-new','p-new2'].forEach(i=>$(i).value='');$('p-err').textContent='';
+  $('p-cancel').hidden=FORCED;$('pw-note').hidden=!FORCED;$('pwmodal').classList.add('open');$('p-old').focus();
+}
+function savePw(){
+  const o=$('p-old').value,n=$('p-new').value;
+  if(n!==$('p-new2').value){$('p-err').textContent='Kata sandi baru tidak sama.';return}
+  const b=$('p-save');b.disabled=true;
+  google.script.run.withSuccessHandler(()=>{b.disabled=false;ME.mustChange=false;FORCED=false;$('pwmodal').classList.remove('open');toast('Kata sandi diperbarui.')})
+    .withFailureHandler(err=>{b.disabled=false;if(sessionGone(err))return;$('p-err').textContent=errMsg(err)}).changePassword(TOKEN,o,n);
+}
+
+/* ---------- Dashboard helper (dipanggil dari render) ---------- */
+function fillRefs(d){
+  const opt=a=>a.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  $('f-site').innerHTML=opt(d.refs.sites);$('f-dept').innerHTML=opt(d.refs.depts);
+  $('openAdd').hidden=!can('report.create');
+}
+
+/* ---------- Pasang event ---------- */
+function initApp(){
+  $('lform').addEventListener('submit',ev=>{
+    ev.preventDefault();
+    const b=$('l-btn');b.disabled=true;b.textContent='Memproses…';$('l-err').textContent='';
+    google.script.run.withSuccessHandler(r=>{
+      b.disabled=false;b.textContent='Masuk →';TOKEN=r.token;
+      try{sessionStorage.setItem(SKEY,r.token)}catch(e){}
+      $('l-pw').value='';enter(r.user);
+    }).withFailureHandler(err=>{b.disabled=false;b.textContent='Masuk →';$('l-err').textContent=errMsg(err)}).login($('l-email').value,$('l-pw').value);
+  });
+  $('l-eye').onclick=()=>{const p=$('l-pw');const s=p.type==='password';p.type=s?'text':'password';$('l-eye').setAttribute('aria-label',s?'Sembunyikan kata sandi':'Tampilkan kata sandi')};
+  $('logout').onclick=()=>{const t=TOKEN;clearSession();showLogin();google.script.run.logout(t)};
+  $('chpw').onclick=()=>openPw(false);
+  $('au-reload').onclick=()=>{const f=$('au-frame');f.src=EIASMKP_URL};
+  $('nav').addEventListener('click',ev=>{
+    const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.mod)go(b.dataset.mod);else toast('Modul '+b.dataset.name+' belum tersedia di versi ini');
+  });
+  $('admin').addEventListener('click',onAdminClick);
+  $('a-cancel').onclick=()=>$('amodal').classList.remove('open');
+  $('a-save').onclick=saveForm;
+  $('a-form').addEventListener('change',ev=>{
+    const box=ev.target.closest('[data-scope]');if(!box||ev.target.value!=='ALL')return;
+    box.querySelectorAll('input:not([value=ALL])').forEach(i=>{i.disabled=ev.target.checked;if(ev.target.checked)i.checked=false});
+  });
+  $('p-save').onclick=savePw;
+  $('p-cancel').onclick=()=>$('pwmodal').classList.remove('open');
+  $('s-close').onclick=()=>{$('smodal').classList.remove('open');$('s-pw').textContent=''};
+  $('s-copy').onclick=()=>{
+    const r=document.createRange();r.selectNodeContents($('s-pw'));const s=getSelection();s.removeAllRanges();s.addRange(r);
+    try{document.execCommand('copy');toast('Sandi disalin')}catch(e){toast('Salin manual dengan Ctrl+C')}
+  };
+}
+</script>
+
+<script>
+const QUICK=[["⛑️","Safety Management","observation"],["❤️","Health Management"],["🌿","Environment Management"],["⚠️","Risk Management","incident"],["🎓","Training & Competency"],["📋","Document Control","finding"],["📊","Reporting"]];
+const MOD_COLOR=p=>p>=95?'#1f9d55':p>=90?'#f2a900':p>=85?'#b01616':'#9aa0a6';
+const ACT_STYLE={success:['#22a559','✔'],info:['#2d7be5','i'],warning:['#f28a1a','!'],training:['#7c4ddb','🎓']};
+let chart=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),3000)}
+
+function buildStatic(){
+  $('quick').innerHTML=QUICK.map(q=>`<button class="qbtn" data-q="${q[2]||''}" data-name="${esc(q[1])}"><span class="i">${q[0]}</span><span>${esc(q[1])}</span><span class="chev">›</span></button>`).join('');
+  $('quick').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.q)openModal(b.dataset.q);else toast('Modul '+b.dataset.name+' belum tersedia di versi ini');
+  });
+}
+
+function delta(el,val,goodWhenUp){
+  const up=val>=0,good=goodWhenUp?up:!up;
+  el.innerHTML=`<span class="${val===0?'':(good?'up':'down')}">${val===0?'–':(up?'▲':'▼')}</span> ${val>0?'+':''}${val}% vs last month`;
+}
+
+function render(d){
+  $('company').textContent=d.config.company;$('foot-co').textContent=d.config.company;
+  $('business').textContent=d.config.business;$('site').textContent=d.refs.siteLabel;
+  $('uname').textContent=d.me.name;$('urole').textContent=d.me.roleName;
+  $('avatar').textContent=(d.me.name||'?').split(' ').map(w=>w[0]).slice(0,2).join('');
+  $('ver').textContent=d.config.version||'v1.1.0';
+  fillRefs(d);
+  $('notif').textContent=d.notifications;$('notif').style.display=d.notifications?'block':'none';
+  $('kpis').classList.remove('skeleton');
+  $('k-safety').textContent=d.kpi.safety.value.toFixed(1)+'%';
+  $('k-obs').textContent=d.kpi.observation.value;
+  $('k-inc').textContent=d.kpi.incident.value;
+  $('k-fnd').textContent=d.kpi.finding.value;
+  delta($('d-safety'),d.kpi.safety.delta,true);
+  delta($('d-obs'),d.kpi.observation.delta,false);
+  delta($('d-inc'),d.kpi.incident.delta,false);
+  delta($('d-fnd'),d.kpi.finding.delta,false);
+
+  $('modules').innerHTML=d.modules.map(m=>`<div class="mod"><div class="mi">${({Inspection:'🛡️',Training:'👷',Audit:'📋',PICA:'🚩'})[m.name]||'🛡️'}</div><div><div>${esc(m.name)}</div><div class="bar"><i style="width:${m.percent}%;background:${MOD_COLOR(m.percent)}"></i></div></div><div class="pc">${m.percent}%</div></div>`).join('')||'<p>Belum ada data modul.</p>';
+  $('acts').innerHTML=d.activities.map(a=>{const s=ACT_STYLE[a.type]||ACT_STYLE.info;return `<div class="act"><div class="ai" style="background:${s[0]}">${s[1]}</div><div><b>${esc(a.title)}</b><span>${esc(a.detail)}</span><span>${esc(a.when)}</span></div></div>`}).join('')||'<p>Belum ada aktivitas. Buat laporan pertama dengan tombol Lapor cepat.</p>';
+
+  const ds=(label,key,color)=>({label,data:d.trend.map(t=>t[key]),borderColor:color,backgroundColor:color,tension:.3,pointRadius:3.5,borderWidth:2});
+  const data={labels:d.trend.map(t=>t.month),datasets:[ds('TRIR','trir','#d11a1a'),ds('LTIFR','ltifr','#f2a900'),ds('Near Miss','nearMiss','#8a8a8a')]};
+  if(chart){chart.data=data;chart.update()}
+  else chart=new Chart($('chart'),{type:'line',data,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{usePointStyle:true,boxWidth:8}}},scales:{y:{min:0,max:5,ticks:{stepSize:1}},x:{grid:{display:false}}}}});
+
+  $('sys').textContent='System Online';$('dot').classList.remove('off');
+  $('lastlogin').textContent='Last Login: '+d.serverTime;
+}
+
+function load(){
+  google.script.run
+    .withSuccessHandler(render)
+    .withFailureHandler(err=>{if(sessionGone(err))return;$('sys').textContent='System Offline';$('dot').classList.add('off');toast('Gagal memuat data: '+errMsg(err))})
+    .getDashboardData(TOKEN);
+}
+
+/* Lapor cepat */
+function openModal(type){
+  if(!can('report.create'))return toast('Anda tidak punya akses membuat laporan.');
+  $('f-type').value=type||'observation';$('f-desc').value='';$('f-err').textContent='';$('modal').classList.add('open');$('f-desc').focus();
+}
+function closeModal(){$('modal').classList.remove('open')}
+$('openAdd').onclick=()=>openModal('observation');
+$('f-cancel').onclick=closeModal;
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  closeModal();['amodal','smodal'].forEach(i=>$(i).classList.remove('open'));
+  if(!FORCED)$('pwmodal').classList.remove('open');
+});
+$('f-save').onclick=()=>{
+  const desc=$('f-desc').value.trim();
+  if(!desc){$('f-err').textContent='Deskripsi wajib diisi.';return}
+  const btn=$('f-save');btn.disabled=true;btn.textContent='Menyimpan…';
+  const reset=()=>{btn.disabled=false;btn.textContent='Simpan laporan'};
+  google.script.run
+    .withSuccessHandler(res=>{reset();closeModal();render(res.data);toast('Laporan tersimpan: '+res.id)})
+    .withFailureHandler(err=>{reset();if(sessionGone(err))return;$('f-err').textContent=errMsg(err)})
+    .addRecord(TOKEN,$('f-type').value,desc,$('f-site').value,$('f-dept').value);
+};
+
+buildStatic();boot();
+</script>
+</body>
+</html>
