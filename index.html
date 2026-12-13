@@ -42,7 +42,7 @@ const EIASMKP_URL='https://hseslsho-droid.github.io/E-IASMKP_PT_SENTOSA-LAJU-SEJ
 })();
 </script>
 <style>
-:root{--maroon:#7a0c0c;--gold:#f2a900;--gold:#f2a900;--gold-l:#ffd25a;--cream:#fbf3ec;--ink:#2b1a1a;--muted:#7d6a66;--green:#1f9d55;--line:#e9d9cf}
+:root{--maroon:#7a0c0c;--maroon-d:#4a0606;--gold:#f2a900;--gold-l:#ffd25a;--cream:#fbf3ec;--ink:#2b1a1a;--muted:#7d6a66;--green:#1f9d55;--line:#e9d9cf}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{font-family:'Barlow',system-ui,sans-serif;color:var(--ink);background:#f3ebe5;font-size:14px}
@@ -228,6 +228,40 @@ tr:hover td{background:#fffaf6}
 :root{--hero-1:#4a0606;--hero-2:#9a1212}
 .hero{background:radial-gradient(ellipse at 85% 10%,rgba(242,169,0,.40) 0%,transparent 55%),linear-gradient(110deg,var(--hero-1) 0%,var(--hero-2) 65%,#b81818 100%)}
 .hero .tag{background:rgba(0,0,0,.30)}
+.infobox{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:13.5px;line-height:1.45}
+.infobox ul{padding-left:18px;margin:6px 0 10px}.infobox li{margin-bottom:4px}
+.pgrp{font-weight:700;color:var(--maroon);margin:8px 0 2px}
+.pgrp:first-child{margin-top:0}
+.pica-card{width:min(900px,100%)}
+.pi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.pi-head h2{margin:0}
+.pbadge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-open{background:#e7f0ff;color:#1b4fa8}.p-prog{background:#fff3d6;color:#8a5a00}.p-pend{background:#efe4ff;color:#5a2ea6}
+.p-over{background:#fde0e0;color:#a01c1c}.p-done{background:#dff5e8;color:#157a42}.p-rej{background:#ececec;color:#555}
+.pchips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.pchip{padding:6px 12px;border:1px solid var(--line);border-radius:18px;background:#fff;font-weight:600;font-size:13px}
+.pchip b{margin-left:6px;color:var(--maroon)}
+.pchip.on{background:var(--maroon);color:#fff;border-color:var(--maroon)}.pchip.on b{color:#fff}
+.ptool{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.ptool input{padding:8px 10px;border:1px solid #d9c6bb;border-radius:8px;font:inherit;min-width:240px}
+.late{color:#a01c1c;font-weight:600;font-size:12.5px;display:block}
+#picaapp tr[data-pid]{cursor:pointer}
+.pstages{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.pstage{padding:4px 10px;border-radius:14px;background:#efe7e1;font-size:12.5px;font-weight:600;color:var(--muted)}
+.pstage.done{background:#dff5e8;color:#157a42}.pstage.on{background:var(--maroon);color:#fff}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.pfull{grid-column:1/-1}
+.ro{padding:8px 10px;background:#faf5f1;border-radius:8px;white-space:pre-wrap;min-height:36px;font-size:14px}
+.card textarea.tall{min-height:78px}
+.psec{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.psec h3{font-size:15px;color:var(--maroon);margin-bottom:6px}
+.pev{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #f0e6df;font-size:13.5px}
+.pev span.mut{margin-left:auto}
+.ptl{list-style:none;border-left:2px solid var(--line);margin:4px 0 0 6px;padding-left:12px}
+.ptl li{margin-bottom:8px;font-size:13px}
+.pact{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn.warn{background:#a01c1c;color:#fff}.btn.ok{background:#157a42;color:#fff}
+@media (max-width:760px){.pgrid{grid-template-columns:1fr}}
 #auditapp{display:flex;flex-direction:column;padding:12px 14px;gap:10px;height:calc(100vh - 36px - 66px)}
 .au-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .au-bar b{font-size:16px;color:var(--maroon)}
@@ -319,6 +353,7 @@ tr:hover td{background:#fffaf6}
     </header>
 
     <div class="content" id="admin" hidden></div>
+    <div class="content" id="picaapp" hidden></div>
 
     <div class="content auditapp" id="auditapp" hidden>
       <div class="au-bar">
@@ -354,6 +389,8 @@ tr:hover td{background:#fffaf6}
         <article class="panel"><header>🕘 Recent Activities <a>View All</a></header><div class="body" id="acts"></div></article>
       </div>
 
+      <article class="panel" id="p-exec" hidden style="margin-top:12px"><header>🏢 Konsolidasi per Site <a>Laporan terbuka</a></header><div class="body" id="exec"></div></article>
+
       <div class="quick"><h3>Quick Access</h3><div class="qgrid" id="quick"></div></div>
     </div>
   </section>
@@ -377,6 +414,13 @@ tr:hover td{background:#fffaf6}
     <div class="row"><button class="btn sec" id="f-cancel">Batal</button><button class="btn pri" id="f-save">Simpan laporan</button></div>
   </div>
 </div>
+<div class="modal" id="pimodal" role="dialog" aria-modal="true" aria-labelledby="pit">
+  <div class="card wide pica-card">
+    <div class="pi-head"><h2 id="pit">PICA</h2><button class="btn sec" id="pi-close" type="button">Tutup</button></div>
+    <div id="pi-body"></div>
+    <div class="err" id="pi-err" role="alert"></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -385,7 +429,7 @@ let TOKEN=null, ME=null, REFS=null, ROWS=[], EDIT=null, FORCED=false;
 const CUR={mod:'dashboard',tab:null};
 const SKEY='sims_token';
 
-const NAVS=[['🏠','Dashboard','dashboard'],['🛡️','HSE Management'],['⚠️','Risk Management'],['💡','Improvement'],['🎓','Competency'],['✅','Compliance'],['📝','Audit','audit-app'],['📁','Document Control'],['📈','Reporting']];
+const NAVS=[['🏠','Dashboard','dashboard'],['🛡️','HSE Management'],['⚠️','Risk Management'],['🛠️','PICA','pica'],['💡','Improvement'],['🎓','Competency'],['✅','Compliance'],['📝','Audit','audit-app'],['📁','Document Control'],['📈','Reporting']];
 const MODS={
   users:{icon:'👤',title:'User Management',perm:'users.manage',tabs:['users']},
   org:{icon:'🏢',title:'Organization & Department',perm:'org.manage',tabs:['departments']},
@@ -396,11 +440,16 @@ const MODS={
   audit:{icon:'🧾',title:'Audit Log',perm:'audit.view',tabs:['audit']}
 };
 /* cols: [key,label,type,ref]  fields: [key,label,type,required,ref] */
+const SCOPES=[
+  ['SELF','Milik sendiri — hanya laporan yang ia input'],
+  ['DEPT','Departemen — site dan departemen yang ditugaskan'],
+  ['SITE','Site — semua departemen pada site yang ditugaskan'],
+  ['ALL','Semua — konsolidasi lintas site']];
 const ENT={
   users:{lbl:'Pengguna',cols:[['Name','Nama'],['Email','Email'],['RoleID','Role','ref','roles'],['SiteScope','Akses site','scope','sites'],['DeptScope','Akses departemen','scope','departments'],['LastLogin','Login terakhir','dt'],['Active','Status','bool']],
-    f:[['Name','Nama lengkap','text',1],['Email','Email','email',1],['RoleID','Role','ref',1,'roles'],['SiteScope','Akses site','scope',0,'sites'],['DeptScope','Akses departemen','scope',0,'departments'],['Active','Akun aktif','bool']]},
-  roles:{lbl:'Role',cols:[['Name','Role'],['Permissions','Hak akses','perms'],['Active','Status','bool']],
-    f:[['Name','Nama role','text',1],['Permissions','Hak akses','perms'],['Active','Role aktif','bool']]},
+    f:[['Name','Nama lengkap','text',1],['Email','Email','email',1],['RoleID','Role','ref',1,'roles'],['SiteScope','Site yang ditugaskan','scope',0,'sites'],['DeptScope','Departemen yang ditugaskan','scope',0,'departments'],['EmployeeID','Karyawan terkait (agar dapat menjadi PIC PICA)','ref',0,'employees'],['Active','Akun aktif','bool']]},
+  roles:{lbl:'Role',cols:[['Name','Role'],['Description','Deskripsi'],['DataScope','Cakupan data','dscope'],['Permissions','Hak akses','perms'],['Active','Status','bool']],
+    f:[['Name','Nama role','text',1],['Description','Deskripsi tugas','text'],['DataScope','Cakupan data','opt',1,SCOPES],['Permissions','Hak akses (centang yang diizinkan)','perms'],['Active','Role aktif','bool']]},
   departments:{lbl:'Departemen',cols:[['Name','Departemen'],['Code','Kode'],['Active','Status','bool']],
     f:[['Name','Nama departemen','text',1],['Code','Kode','text'],['Active','Aktif','bool']]},
   positions:{lbl:'Posisi',cols:[['Name','Posisi'],['DepartmentID','Departemen','ref','departments'],['Active','Status','bool']],
@@ -429,7 +478,7 @@ function sessionGone(err){
 function fail(err){if(!sessionGone(err))toast(errMsg(err))}
 function resetAudit(){const f=$('au-frame');if(f)f.src='about:blank'}
 function showLogin(){resetAudit();
-  ['pwmodal','amodal','smodal','modal'].forEach(i=>$(i).classList.remove('open'));
+  ['pwmodal','amodal','smodal','pimodal','modal'].forEach(i=>$(i).classList.remove('open'));
   $('app').hidden=true;$('login').hidden=false;$('l-pw').value='';$('l-err').textContent='';$('l-email').focus();
 }
 function enter(u){
@@ -457,12 +506,12 @@ function boot(){
 function buildNav(){
   const li=(ic,nm,mod,chev)=>`<li><button data-mod="${mod||''}" data-name="${esc(nm)}"><span class="ic">${ic}</span>${esc(nm)}${chev?'<span class="chev">›</span>':''}</button></li>`;
   let h='';
-  NAVS.forEach(n=>{if(n[2]==='dashboard'&&!can('dashboard.view'))return;if(n[2]==='audit-app'&&!can('eiasmkp.access'))return;h+=li(n[0],n[1],n[2],!n[2])});
+  NAVS.forEach(n=>{if(n[2]==='dashboard'&&!can('dashboard.view'))return;if(n[2]==='audit-app'&&!can('eiasmkp.access'))return;if(n[2]==='pica'&&!can('pica.view'))return;h+=li(n[0],n[1],n[2],!n[2])});
   const adm=Object.keys(MODS).filter(k=>can(MODS[k].perm));
   if(adm.length){h+='<li class="grp">Corporate & Master Data</li>';adm.forEach(k=>{h+=li(MODS[k].icon,MODS[k].title,k)})}
   $('nav').innerHTML=h;
 }
-function showPane(id){['content','admin','auditapp'].forEach(x=>$(x).hidden=(x!==id))}
+function showPane(id){['content','admin','auditapp','picaapp'].forEach(x=>$(x).hidden=(x!==id))}
 function openAudit(){
   const f=$('au-frame');
   if(f.getAttribute('src')!==EIASMKP_URL)f.src=EIASMKP_URL;     // dimuat sekali, sesi login E-IASMKP tetap hidup
@@ -476,6 +525,10 @@ function go(mod){
   if(mod==='audit-app'){
     if(!can('eiasmkp.access'))return toast('Anda tidak punya akses ke modul Audit.');
     openAudit();return;
+  }
+  if(mod==='pica'){
+    if(!can('pica.view'))return toast('Anda tidak punya akses ke modul PICA.');
+    showPane('picaapp');loadPica();return;
   }
   CUR.mod=mod;CUR.tab=MODS[mod].tabs[0];
   showPane('admin');
@@ -498,15 +551,25 @@ function cell(c,v){
     case 'bool':return `<span class="badge ${v?'on':'off'}">${v?'Aktif':'Nonaktif'}</span>`;
     case 'ref':return esc(refName(c[3],v));
     case 'scope':return scopeName(c[3],v);
+    case 'dscope':{const sc=SCOPES.find(x=>x[0]===v);return sc?esc(sc[1].split(' — ')[0]):'-'}
     case 'perms':return v==='*'?'Semua hak akses':String(v||'').split(',').filter(Boolean).length+' hak akses';
     case 'dt':return esc(String(v||'-').replace('T',' ').slice(0,16));
     case 'date':return esc(String(v||'-').slice(0,10));
     default:return esc(v);
   }
 }
+function rolesInfo(){
+  return `<div class="infobox"><b>Aturan akses</b><ul>
+    <li>Pengguna hanya melihat data yang menjadi kewenangannya: <b>cakupan data</b> pada role, dipadukan dengan site dan departemen yang ditugaskan di User Management.</li>
+    <li><b>Milik sendiri</b>: laporan yang ia input (Employee). <b>Departemen</b>: departemen dan site yang ditugaskan (Department Head, Supervisor, Auditor sesuai penugasan). <b>Site</b>: semua departemen pada site yang ditugaskan (Project Manager, HSE Officer). <b>Semua</b>: konsolidasi lintas site (Management, Super Admin).</li>
+    <li>Semua pemeriksaan dilakukan di server Apps Script, bukan hanya dengan menyembunyikan menu. Setiap perubahan tercatat di Audit Log.</li>
+    <li>Anda hanya dapat memberi izin administratif dan cakupan data yang tidak melebihi milik Anda sendiri.</li></ul>
+    <button class="btn sec" data-act="seedroles" type="button">Muat template role standar</button></div>`;
+}
 function paintAdmin(){
   const m=MODS[CUR.mod],e=ENT[CUR.tab];
   const tabs=m.tabs.length>1?`<div class="tabs">${m.tabs.map(t=>`<button data-tab="${t}" class="${t===CUR.tab?'on':''}">${TABNAME[t]}</button>`).join('')}</div>`:'';
+  const extra=CUR.tab==='roles'?rolesInfo():'';
   const head=e.cols.map(c=>`<th>${esc(c[1])}</th>`).join('')+(e.ro?'':'<th>Aksi</th>');
   const body=ROWS.map(r=>{
     const tds=e.cols.map(c=>`<td>${cell(c,r[c[0]])}</td>`).join('');
@@ -516,7 +579,7 @@ function paintAdmin(){
     }
     return `<tr>${tds}${act}</tr>`;
   }).join('')||`<tr><td colspan="${e.cols.length+1}" class="mut">Belum ada data. Klik "Tambah" untuk membuat yang pertama.</td></tr>`;
-  $('admin').innerHTML=`<div class="adm-h"><h2>${esc(m.title)}</h2><div class="spacer"></div>${e.ro?'':`<button class="addbtn" data-act="add">+ Tambah ${esc(e.lbl.toLowerCase())}</button>`}</div>${tabs}<div class="tblwrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  $('admin').innerHTML=`<div class="adm-h"><h2>${esc(m.title)}</h2><div class="spacer"></div>${e.ro?'':`<button class="addbtn" data-act="add">+ Tambah ${esc(e.lbl.toLowerCase())}</button>`}</div>${tabs}${extra}<div class="tblwrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function onAdminClick(ev){
   const t=ev.target.closest('button');if(!t)return;
@@ -526,6 +589,11 @@ function onAdminClick(ev){
   else if(act==='edit')openForm(ROWS.find(r=>r.ID===id));
   else if(act==='toggle'){
     google.script.run.withSuccessHandler(()=>drawAdmin()).withFailureHandler(fail).adminToggle(TOKEN,CUR.tab,id);
+  }else if(act==='seedroles'){
+    google.script.run.withSuccessHandler(r=>{
+      toast(r.added?r.added+' role ditambahkan.':'Semua role standar sudah ada.');drawAdmin();
+      google.script.run.withSuccessHandler(x=>{REFS=x}).adminRefs(TOKEN);
+    }).withFailureHandler(fail).adminSeedRoles(TOKEN);
   }else if(act==='reset'){
     if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Klik lagi untuk reset';setTimeout(()=>{t.dataset.sure='';t.textContent='Reset sandi'},3500);return}
     google.script.run.withSuccessHandler(r=>showSecret('Sandi direset','Sandi sementara untuk '+r.email+':',r.tempPassword)).withFailureHandler(fail).adminResetPassword(TOKEN,id);
@@ -537,8 +605,11 @@ function fieldHtml(f,rec){
   const [k,l,t,req,ref]=f,v=rec?rec[k]:(t==='bool'?true:'');
   const lab=`<label for="x-${k}">${esc(l)}${req?' *':''}</label>`;
   if(t==='bool')return `<label class="chk" style="margin-top:12px!important"><input type="checkbox" id="x-${k}" ${v?'checked':''}> ${esc(l)}</label>`;
+  if(t==='opt'){
+    return lab+`<select id="x-${k}"><option value="">Pilih…</option>${ref.map(o=>`<option value="${esc(o[0])}" ${o[0]===v?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  }
   if(t==='ref'){
-    const opts=(REFS[ref]||[]).filter(r=>r.active||r.id===v).map(r=>`<option value="${esc(r.id)}" ${r.id===v?'selected':''}>${esc(r.name)}${r.active?'':' (nonaktif)'}</option>`).join('');
+    const opts=(REFS[ref]||[]).filter(r=>r.active||r.id===v).map(r=>`<option value="${esc(r.id)}" ${r.id===v?'selected':''}>${esc(r.label||r.name)}${r.active?'':' (nonaktif)'}</option>`).join('');
     return lab+`<select id="x-${k}"><option value="">${req?'Pilih…':'(kosong)'}</option>${opts}</select>`;
   }
   if(t==='scope'){
@@ -547,7 +618,12 @@ function fieldHtml(f,rec){
   }
   if(t==='perms'){
     const all=v==='*',sel=String(v||'').split(',');
-    return lab+`<div class="chks one" id="x-${k}" data-perms="${all?'*':''}">${REFS.perms.map(p=>`<label class="chk"><input type="checkbox" value="${esc(p.key)}" ${all||sel.indexOf(p.key)>-1?'checked':''} ${all?'disabled':''}> ${esc(p.label)}</label>`).join('')}${all?'<span class="mut">Role Super Admin selalu memiliki semua hak akses.</span>':''}</div>`;
+    let g='',h='';
+    REFS.perms.forEach(p=>{
+      if(p.group!==g){g=p.group;h+=`<div class="pgrp">${esc(g)}</div>`}
+      h+=`<label class="chk"><input type="checkbox" value="${esc(p.key)}" ${all||sel.indexOf(p.key)>-1?'checked':''} ${all?'disabled':''}> ${esc(p.label)}</label>`;
+    });
+    return lab+`<div class="chks one" id="x-${k}" data-perms="${all?'*':''}">${h}${all?'<span class="mut">Role Super Admin selalu memiliki semua hak akses dan cakupan data Semua.</span>':''}</div>`;
   }
   return lab+`<input id="x-${k}" type="${t==='date'?'date':t==='email'?'email':'text'}" value="${esc(String(v||'').slice(0,t==='date'?10:200))}" maxlength="200">`;
 }
@@ -685,6 +761,8 @@ function render(d){
   $('modules').innerHTML=d.modules.map(m=>`<div class="mod"><div class="mi">${({Inspection:'🛡️',Training:'👷',Audit:'📋',PICA:'🚩'})[m.name]||'🛡️'}</div><div><div>${esc(m.name)}</div><div class="bar"><i style="width:${m.percent}%;background:${MOD_COLOR(m.percent)}"></i></div></div><div class="pc">${m.percent}%</div></div>`).join('')||'<p>Belum ada data modul.</p>';
   $('acts').innerHTML=d.activities.map(a=>{const s=ACT_STYLE[a.type]||ACT_STYLE.info;return `<div class="act"><div class="ai" style="background:${s[0]}">${s[1]}</div><div><b>${esc(a.title)}</b><span>${esc(a.detail)}</span><span>${esc(a.when)}</span></div></div>`}).join('')||'<p>Belum ada aktivitas. Buat laporan pertama dengan tombol Lapor cepat.</p>';
 
+  $('p-exec').hidden=!d.bySite;
+  if(d.bySite)$('exec').innerHTML='<div class="tblwrap"><table><thead><tr><th>Site</th><th>Observation</th><th>Incident</th><th>Finding</th></tr></thead><tbody>'+(d.bySite.map(r=>`<tr><td>${esc(r.site)}</td><td>${r.obs}</td><td>${r.inc}</td><td>${r.fnd}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Belum ada laporan terbuka.</td></tr>')+'</tbody></table></div>';
   const ds=(label,key,color)=>({label,data:d.trend.map(t=>t[key]),borderColor:color,backgroundColor:color,tension:.3,pointRadius:3.5,borderWidth:2});
   const data={labels:d.trend.map(t=>t.month),datasets:[ds('TRIR','trir','#d11a1a'),ds('LTIFR','ltifr','#f2a900'),ds('Near Miss','nearMiss','#8a8a8a')]};
   if(chart){chart.data=data;chart.update()}
@@ -727,7 +805,7 @@ $('f-cancel').onclick=closeModal;
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  closeModal();['amodal','smodal'].forEach(i=>$(i).classList.remove('open'));
+  closeModal();['amodal','smodal','pimodal'].forEach(i=>$(i).classList.remove('open'));
   if(!FORCED)$('pwmodal').classList.remove('open');
 });
 $('f-save').onclick=()=>{
@@ -753,6 +831,166 @@ $('f-save').onclick=()=>{
     })
     .addRecord(TOKEN,rec.type,desc,rec.site,rec.dept,rec.cid);
 };
+
+/* ---------- PICA ---------- */
+const PST=['Open','In Progress','Pending Verification','Overdue','Closed','Rejected'];
+const PCLS={'Open':'p-open','In Progress':'p-prog','Pending Verification':'p-pend','Overdue':'p-over','Closed':'p-done','Rejected':'p-rej'};
+const PSRC={Finding:'Temuan (Finding)',Incident:'Insiden (Incident)',Observation:'Observasi',Inspection:'Inspeksi',Audit:'Audit',Manual:'Manual'};
+const PI={rows:[],counts:{},refs:null,f:'',q:'',cur:null,busy:false};
+const pbadge=s=>`<span class="pbadge ${PCLS[s]||''}">${esc(s)}</span>`;
+const pdt=v=>esc(String(v||'-').replace('T',' ').slice(0,16));
+
+function loadPica(){
+  $('picaapp').innerHTML='<p class="mut">Memuat…</p>';
+  let n=2;const fin=()=>{if(--n===0)paintPica()};
+  google.script.run.withSuccessHandler(r=>{PI.refs=r;fin()}).withFailureHandler(fail).picaRefs(TOKEN);
+  google.script.run.withSuccessHandler(r=>{PI.rows=r.rows;PI.counts=r.counts;fin()}).withFailureHandler(fail).picaList(TOKEN);
+}
+function paintPica(){
+  $('picaapp').innerHTML=`<div class="adm-h"><h2>PICA · Corrective Action</h2><div class="spacer"></div>${PI.refs.canCreate?'<button class="addbtn" data-pact="new" type="button">+ PICA baru</button>':''}</div>
+    <div class="pchips" id="pchips"></div>
+    <div class="ptool"><input id="pq" type="search" placeholder="Cari nomor, masalah, sumber, atau PIC" aria-label="Cari PICA" value="${esc(PI.q)}"></div>
+    <div class="tblwrap"><table><thead><tr><th>Nomor</th><th>Masalah</th><th>Sumber</th><th>PIC</th><th>Target</th><th>Status</th></tr></thead><tbody id="ptb"></tbody></table></div>`;
+  paintPicaList();
+}
+function paintPicaList(){
+  const C=PI.counts,N=PI.refs.names;
+  $('pchips').innerHTML=[['','Semua',C.total]].concat(PST.map(x=>[x,x,C[x]||0])).map(c=>`<button type="button" class="pchip ${PI.f===c[0]?'on':''}" data-pf="${esc(c[0])}">${esc(c[1])}<b>${c[2]}</b></button>`).join('');
+  const q=PI.q.trim().toLowerCase();
+  const rows=PI.rows.filter(r=>{
+    if(PI.f==='Overdue'&&!r.Overdue)return false;
+    if(PI.f&&PI.f!=='Overdue'&&r.Status!==PI.f)return false;
+    if(q&&(r.ID+' '+r.Problem+' '+r.Source_Type+' '+r.Source_ID+' '+(N.employees[r.PIC_Employee_ID]||'')).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+  $('ptb').innerHTML=rows.map(r=>`<tr data-pid="${esc(r.ID)}"><td>${esc(r.ID)}</td><td>${esc(String(r.Problem).slice(0,90))}</td><td>${esc(PSRC[r.Source_Type]||r.Source_Type)}${r.Source_ID?'<br><span class="mut">'+esc(r.Source_ID)+'</span>':''}</td><td>${esc(N.employees[r.PIC_Employee_ID]||'-')}</td><td>${esc(r.Target_Date||'-')}${r.Overdue?'<span class="late">terlambat '+r.DaysLate+' hari</span>':''}</td><td>${pbadge(r.Status)}${r.Overdue?' '+pbadge('Overdue'):''}</td></tr>`).join('')
+    ||'<tr><td colspan="6" class="mut">Tidak ada PICA yang cocok.</td></tr>';
+}
+$('picaapp').addEventListener('click',e=>{
+  const chip=e.target.closest('[data-pf]');if(chip){PI.f=chip.dataset.pf;paintPicaList();return}
+  if(e.target.closest('[data-pact="new"]')){openPica(null);return}
+  const tr=e.target.closest('tr[data-pid]');if(tr)openPica(tr.dataset.pid);
+});
+$('picaapp').addEventListener('input',e=>{if(e.target.id==='pq'){PI.q=e.target.value;paintPicaList()}});
+
+function openPica(id){
+  $('pi-err').textContent='';
+  if(!id){
+    renderPica({pica:{Status:'(baru)',Source_Type:'Manual',Site_ID:(PI.refs.sites[0]||{}).id||'',Dept_ID:(PI.refs.depts[0]||{}).id||''},
+      caps:{isNew:true,editCore:true,editPlan:true},history:[],evidence:[],users:{}});
+    return;
+  }
+  google.script.run.withSuccessHandler(renderPica).withFailureHandler(fail).picaGet(TOKEN,id);
+}
+function closePica(){$('pimodal').classList.remove('open')}
+
+function renderPica(d){
+  PI.cur=d;
+  const p=d.pica,c=d.caps,R=PI.refs,N=R.names,isNew=!!c.isNew;
+  const lab=(k,t,req)=>`<label for="pi-${k}">${esc(t)}${req?' *':''}</label>`;
+  const ro=(k,t,v,cls)=>`<div class="${cls||''}">${lab(k,t)}<div class="ro">${esc(v||'-')}</div></div>`;
+  const text=(k,t,r)=>r?ro(k,t,p[k]):`<div>${lab(k,t)}<input id="pi-${k}" value="${esc(p[k]||'')}" maxlength="60"></div>`;
+  const area=(k,t,r,req)=>r?ro(k,t,p[k],'pfull'):`<div class="pfull">${lab(k,t,req)}<textarea class="tall" id="pi-${k}" maxlength="1000">${esc(p[k]||'')}</textarea></div>`;
+  const date=(k,t,r)=>r?ro(k,t,String(p[k]||'').slice(0,10)):`<div>${lab(k,t)}<input id="pi-${k}" type="date" value="${esc(String(p[k]||'').slice(0,10))}"></div>`;
+  const sel=(k,t,opts,r,names,req)=>{
+    const cur=p[k]||'';
+    if(r)return ro(k,t,(names&&names[cur])||cur);
+    const o=opts.slice();if(cur&&!o.some(x=>x.id===cur))o.push({id:cur,name:(names&&names[cur])||cur});
+    return `<div>${lab(k,t,req)}<select id="pi-${k}"><option value="">${req?'Pilih…':'(kosong)'}</option>${o.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`;
+  };
+  $('pit').innerHTML=esc(isNew?'PICA baru':p.ID)+(p.ID?' '+pbadge(p.Status)+(p.Overdue?' '+pbadge('Overdue'):''):'');
+
+  const idx=isNew?0:({'Open':1,'In Progress':2,'Pending Verification':3,'Closed':4})[p.Status];
+  let h=p.Status==='Rejected'?'<div class="pstages"><span class="pstage on" style="background:#555">Ditolak</span></div>'
+    :`<div class="pstages">${['Identifikasi','Rencana','Pengerjaan','Verifikasi','Selesai'].map((x,i)=>`<span class="pstage ${i<idx?'done':''} ${i===idx?'on':''}">${x}</span>`).join('')}</div>`;
+  if(p.Overdue)h+=`<p class="late">Melewati target ${p.DaysLate} hari. Status kerja tetap ${esc(p.Status)}.</p>`;
+  h+='<div class="pgrid">'
+    +sel('Source_Type','Jenis sumber',R.sources.map(x=>({id:x,name:PSRC[x]||x})),!c.editCore,PSRC,1)
+    +text('Source_ID','Nomor sumber (mis. nomor temuan atau insiden)',!c.editCore)
+    +sel('Site_ID','Site',R.sites,!c.editCore,N.sites,1)
+    +sel('Dept_ID','Departemen',R.depts,!c.editCore,N.depts,1)
+    +area('Problem','1. Identifikasi masalah',!c.editCore,1)
+    +area('Containment','2. Tindakan segera (containment)',!c.editPlan)
+    +area('Root_Cause','3. Akar masalah (root cause)',!c.editPlan)
+    +area('Corrective_Action','4. Rencana tindakan perbaikan',!c.editPlan)
+    +sel('PIC_Employee_ID','5. PIC (penanggung jawab)',R.employees,!c.editCore,N.employees)
+    +date('Target_Date','6. Tanggal target selesai',!c.editCore)
+    +area('Implementation_Note','7. Catatan pelaksanaan',!c.editPlan)
+    +'</div>';
+  if(p.Effectiveness)h+=`<p class="psec"><b>Hasil verifikasi terakhir:</b> ${p.Effectiveness==='Effective'?'Efektif':'Belum efektif'}${p.Verification_Note?' — '+esc(p.Verification_Note):''}</p>`;
+  if(!isNew){
+    h+=`<div class="psec"><h3>8. Evidence</h3>${d.evidence.length?d.evidence.map(e=>`<div class="pev"><span>📎 ${esc(e.name)}</span>${e.status==='Reviewed'?'<span class="pbadge p-rej">siklus sebelumnya</span>':''}<span class="mut">${esc(e.by)} · ${pdt(e.at)} · ${Math.max(1,Math.round(e.size/1024))} KB</span><button class="btn sec" type="button" data-pact="dl" data-ev="${esc(e.id)}">Unduh</button></div>`).join(''):'<p class="mut">Belum ada evidence.</p>'}${c.upload?'<div style="margin-top:8px"><label for="pi-file">Unggah evidence (JPG, PNG, WEBP, atau PDF, maks. 5 MB)</label><input id="pi-file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"></div>':''}</div>`;
+  }
+  const B=(a,cls,t)=>`<button class="btn ${cls}" type="button" data-pact="${a}">${t}</button>`;
+  const btns=(isNew?B('create','pri','Buat PICA'):(c.editPlan||c.editCore?B('save','pri','Simpan perubahan'):''))
+    +(c.start?B('start','ok','Mulai pengerjaan'):'')+(c.submit?B('submit','ok','Ajukan verifikasi'):'')
+    +(c.verify?B('close','ok','✔ Efektif — tutup PICA')+B('return','sec','↩ Belum efektif — kembalikan'):'')
+    +(c.reject?B('reject','warn','Tolak PICA'):'');
+  const note=c.verify||c.reject;
+  if(btns||note)h+=`<div class="psec"><h3>Tindakan</h3>${note?'<label for="pi-note">Catatan verifikasi atau alasan (wajib untuk menutup, mengembalikan, atau menolak)</label><textarea id="pi-note" maxlength="500"></textarea>':''}<div class="pact">${btns}</div></div>`;
+  if(!isNew)h+=`<div class="psec"><h3>Riwayat status</h3><ul class="ptl">${d.history.map(x=>`<li>${pdt(x.Changed_At)} · ${esc(d.users[x.Changed_By]||x.Changed_By)}: ${x.From_Status&&x.From_Status!==x.To_Status?esc(x.From_Status)+' → ':''}<b>${esc(x.To_Status)}</b>${x.Note?' — '+esc(x.Note):''}</li>`).join('')}</ul></div>`;
+  $('pi-body').innerHTML=h;
+  $('pimodal').classList.add('open');
+}
+
+function picaCollect(){
+  const rec={};
+  ['Source_Type','Source_ID','Site_ID','Dept_ID','Problem','PIC_Employee_ID','Target_Date','Containment','Root_Cause','Corrective_Action','Implementation_Note']
+    .forEach(k=>{const el=document.getElementById('pi-'+k);if(el)rec[k]=el.value});
+  if(PI.cur.pica.ID)rec.ID=PI.cur.pica.ID;
+  return rec;
+}
+function picaBusy(on){PI.busy=on;document.querySelectorAll('#pi-body button').forEach(b=>{b.disabled=on})}
+function picaErr(err){picaBusy(false);if(sessionGone(err))return;$('pi-err').textContent=errMsg(err)}
+function picaSaveThen(next){
+  const d=PI.cur,c=d.caps;
+  if(!d.pica.ID||c.editPlan||c.editCore)google.script.run.withSuccessHandler(r=>next(r.id)).withFailureHandler(picaErr).picaSave(TOKEN,picaCollect());
+  else next(d.pica.ID);
+}
+function picaAction(act,btn){
+  if(PI.busy)return;
+  $('pi-err').textContent='';
+  if(act==='dl'){picaDownload(btn.dataset.ev);return}
+  picaBusy(true);
+  const note=(document.getElementById('pi-note')||{}).value||'';
+  const refresh=id=>{picaBusy(false);openPica(id);loadPica()};
+  if(act==='create'){picaSaveThen(id=>{picaBusy(false);closePica();toast('PICA dibuat: '+id);loadPica()});return}
+  if(act==='save'){picaSaveThen(id=>{toast('Perubahan tersimpan.');refresh(id)});return}
+  const m={start:['In Progress',''],submit:['Pending Verification',''],close:['Closed','Effective'],'return':['In Progress','Not Effective'],reject:['Rejected','']}[act];
+  picaSaveThen(id=>{
+    google.script.run.withSuccessHandler(()=>{toast('Status diperbarui.');refresh(id)}).withFailureHandler(picaErr).picaTransition(TOKEN,id,m[0],note,m[1]);
+  });
+}
+function picaUpload(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  $('pi-err').textContent='';
+  if(f.size>5*1024*1024){inp.value='';$('pi-err').textContent='Berkas lebih dari 5 MB.';return}
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const b64=String(rd.result).split(',')[1]||'';
+    picaBusy(true);
+    picaSaveThen(id=>google.script.run.withSuccessHandler(()=>{toast('Evidence terunggah.');picaBusy(false);openPica(id)}).withFailureHandler(picaErr).uploadEvidence(TOKEN,'PICA',id,f.name,f.type,b64));
+  };
+  rd.onerror=()=>{$('pi-err').textContent='Berkas tidak dapat dibaca.'};
+  rd.readAsDataURL(f);
+}
+function picaDownload(id){
+  picaBusy(true);
+  google.script.run.withSuccessHandler(r=>{
+    picaBusy(false);
+    const bin=atob(r.base64),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u8],{type:r.mime}));
+    const a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }).withFailureHandler(picaErr).getEvidenceFile(TOKEN,id);
+}
+$('pi-close').onclick=closePica;
+$('pimodal').addEventListener('click',e=>{
+  if(e.target.id==='pimodal'){closePica();return}
+  const b=e.target.closest('[data-pact]');if(b)picaAction(b.dataset.pact,b);
+});
+$('pimodal').addEventListener('change',e=>{if(e.target.id==='pi-file')picaUpload(e.target)});
 
 /* ---------- Mode offline: data tersimpan + antrean laporan ---------- */
 const PK='sims_pack',QK='sims_queue';
