@@ -14,19 +14,27 @@
 /* Ganti dengan alamat web app Apps Script Anda (berakhiran /exec) */
 const API_URL='https://script.google.com/macros/s/AKfycbxzhZXJ62GuC0FQcdwxVn6u2Gl_4BGJWXQF7syuj9w-nJzf19ihdadM0Z7sfdQ9BSz4/exec';
 const EIASMKP_URL='https://hseslsho-droid.github.io/E-IASMKP_PT_SENTOSA-LAJU-SEJAHTERA/';  /* alamat E-IASMKP (menu Audit) */
-/* Pengganti google.script.run: memanggil API Apps Script lewat fetch. */
+/* Pengganti google.script.run: memanggil API Apps Script lewat fetch.
+   Error karena tidak ada sinyal diberi penanda err.net = true. */
 (function(){
+  const TIMEOUT=20000, NETMSG='Tidak dapat terhubung ke server. Periksa koneksi internet.';
   function runner(h){
     return new Proxy({},{get:function(_,name){
       if(name==='withSuccessHandler')return function(f){return runner(Object.assign({},h,{ok:f}))};
       if(name==='withFailureHandler')return function(f){return runner(Object.assign({},h,{fail:f}))};
       return function(){
         const args=[].slice.call(arguments);
-        const bad=function(m){(h.fail||function(e){console.error(e)})(new Error(m))};
-        fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:name,args:args})})
+        const fail=function(m,net){const e=new Error(m);e.net=!!net;(h.fail||function(x){console.error(x)})(e)};
+        if(navigator.onLine===false){setTimeout(function(){fail(NETMSG,true)},0);return}
+        const ctl=typeof AbortController==='function'?new AbortController():null;
+        const timer=ctl?setTimeout(function(){ctl.abort()},TIMEOUT):0;
+        fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:name,args:args}),signal:ctl?ctl.signal:undefined})
           .then(function(r){return r.json()})
-          .then(function(j){if(j.ok){if(h.ok)h.ok(j.data)}else bad(j.error||'Terjadi kesalahan.')})
-          .catch(function(){bad('Tidak dapat terhubung ke server. Periksa koneksi atau alamat API.')});
+          .then(function(j){clearTimeout(timer);return j},function(){clearTimeout(timer);return null})
+          .then(function(j){
+            if(j===null)return fail(NETMSG,true);
+            if(j.ok){if(h.ok)h.ok(j.data)}else fail(j.error||'Terjadi kesalahan.',false);
+          });
       };
     }});
   }
@@ -203,6 +211,9 @@ tr:hover td{background:#fffaf6}
 .tb-clock{display:flex;flex-direction:column;text-align:right;font-size:12.5px;line-height:1.25;font-variant-numeric:tabular-nums}
 .tb-clock b{font-size:14px;font-weight:600}
 @media (max-width:760px){.tb-clock{display:none}}
+.syncchip{display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px;background:#e6f6ec;color:#146b3a;border:1px solid #9ed6b3}
+.syncchip.warn{background:#fff3d6;color:#8a5a00;border-color:#f0cf7a}
+.syncchip.busy{background:#e7f0ff;color:#1b4fa8;border-color:#a9c4f2}
 #auditapp{display:flex;flex-direction:column;padding:12px 14px;gap:10px;height:calc(100vh - 36px - 66px)}
 .au-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .au-bar b{font-size:16px;color:var(--maroon)}
@@ -281,11 +292,11 @@ tr:hover td{background:#fffaf6}
 
   <section class="main">
     <header class="top">
-      <div class="org"><span class="big">🏭</span><div><b id="company">-</b><span id="business">-</span></div></div>
-      <div class="site"><span>📍</span><b id="site">-</b></div>
+      <span class="syncchip" id="syncChip" role="status" hidden><span id="syncT"></span></span>
       <div class="spacer"></div>
       <button class="addbtn" id="openAdd" hidden>+ Lapor cepat</button>
       <button class="bell" aria-label="Insiden terbuka" title="Insiden terbuka">🔔<i id="notif">0</i></button>
+      <button class="ghost" id="btnOffline" type="button" title="Simpan data dan aplikasi agar bisa dipakai tanpa sinyal">☁ Siapkan offline</button>
       <button class="ghost" id="btnInstall" type="button" hidden title="Pasang di layar utama">⬇ Pasang</button>
       <button class="iconb" id="chpw" type="button" title="Ganti kata sandi" aria-label="Ganti kata sandi">🔑</button>
       <div class="tb-clock" aria-hidden="true"><b id="clkT">--:--:--</b><span id="clkD">--/--/----</span></div>
@@ -396,7 +407,7 @@ const can=p=>!!ME&&(ME.perms.indexOf('*')>-1||ME.perms.indexOf(p)>-1);
 const errMsg=e=>String(e&&e.message||e).replace(/^Error:\s*/,'');
 
 /* ---------- Sesi ---------- */
-function clearSession(){TOKEN=null;ME=null;try{sessionStorage.removeItem(SKEY)}catch(e){}}
+function clearSession(){TOKEN=null;ME=null;OFFMODE=false;try{sessionStorage.removeItem(SKEY)}catch(e){}lsDel('sims_pack');lsDel('sims_tok')}
 function sessionGone(err){
   if(String(err&&err.message||err).indexOf('SESSION_EXPIRED')<0)return false;
   clearSession();showLogin();toast('Sesi berakhir. Silakan masuk kembali.');return true;
@@ -412,12 +423,20 @@ function enter(u){
   const first=can('dashboard.view')?'dashboard':Object.keys(MODS).filter(k=>can(MODS[k].perm))[0];
   if(first)go(first);else{showPane('admin');$('admin').innerHTML='<p class="mut">Akun Anda belum memiliki hak akses. Hubungi Admin HSE/SMKP.</p>'}
   if(u.mustChange)openPw(true);
+  updateChip();
 }
 function boot(){
   initApp();
   let t=null;try{t=sessionStorage.getItem(SKEY)}catch(e){}
+  if(!t)t=lsGet('sims_tok');
   if(!t){showLogin();return}
-  google.script.run.withSuccessHandler(u=>{if(!u){clearSession();showLogin();return}TOKEN=t;enter(u)}).withFailureHandler(showLogin).bootstrap(t);
+  google.script.run
+    .withSuccessHandler(u=>{if(!u){clearSession();showLogin();return}TOKEN=t;try{sessionStorage.setItem(SKEY,t)}catch(e){}enter(u)})
+    .withFailureHandler(err=>{
+      const p=lsGet('sims_pack');
+      if(err.net&&p&&p.token===t&&p.user){TOKEN=t;OFFMODE=true;enter(p.user);return}   // tanpa sinyal, data sudah disiapkan
+      showLogin();
+    }).bootstrap(t);
 }
 
 /* ---------- Navigasi ---------- */
@@ -439,6 +458,7 @@ function openAudit(){
 function go(mod){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.mod===mod));
   if(mod==='dashboard'){showPane('content');load();return}
+  if(isOffline())return toast('Menu ini butuh koneksi internet.');
   if(mod==='audit-app'){
     if(!can('eiasmkp.access'))return toast('Anda tidak punya akses ke modul Audit.');
     openAudit();return;
@@ -583,8 +603,9 @@ function initApp(){
     }).withFailureHandler(err=>{b.disabled=false;b.textContent='Masuk →';$('l-err').textContent=errMsg(err)}).login($('l-email').value,$('l-pw').value);
   });
   $('l-eye').onclick=()=>{const p=$('l-pw');const s=p.type==='password';p.type=s?'text':'password';$('l-eye').setAttribute('aria-label',s?'Sembunyikan kata sandi':'Tampilkan kata sandi')};
-  $('logout').onclick=()=>{const t=TOKEN;clearSession();showLogin();google.script.run.logout(t)};
+  $('logout').onclick=()=>{const t=TOKEN,n=myQueue().length;clearSession();showLogin();google.script.run.logout(t);if(n)toast(n+' laporan belum terkirim tetap tersimpan di perangkat dan dikirim saat Anda masuk lagi.')};
   $('chpw').onclick=()=>openPw(false);
+  $('btnOffline').onclick=prepOffline;
   $('au-reload').onclick=()=>{const f=$('au-frame');f.src=EIASMKP_URL};
   $('nav').addEventListener('click',ev=>{
     const b=ev.target.closest('button');if(!b)return;
@@ -631,8 +652,7 @@ function delta(el,val,goodWhenUp){
 }
 
 function render(d){
-  $('company').textContent=d.config.company;$('foot-co').textContent=d.config.company;
-  $('business').textContent=d.config.business;$('site').textContent=d.refs.siteLabel;
+  $('foot-co').textContent=d.config.company;
   $('uname').textContent=d.me.name;$('urole').textContent=d.me.roleName;
   $('avatar').textContent=(d.me.name||'?').split(' ').map(w=>w[0]).slice(0,2).join('');
   $('ver').textContent=d.config.version||'v1.1.0';
@@ -662,8 +682,23 @@ function render(d){
 
 function load(){
   google.script.run
-    .withSuccessHandler(render)
-    .withFailureHandler(err=>{if(sessionGone(err))return;$('sys').textContent='System Offline';$('dot').classList.add('off');toast('Gagal memuat data: '+errMsg(err))})
+    .withSuccessHandler(d=>{OFFMODE=false;keepPack(d);render(d);updateChip();flushQueue()})
+    .withFailureHandler(err=>{
+      if(sessionGone(err))return;
+      if(err.net){
+        OFFMODE=true;
+        const p=lsGet('sims_pack');
+        if(p&&p.data&&ME&&p.user&&p.user.id===ME.id){
+          render(p.data);
+          $('sys').textContent='Mode offline';$('dot').classList.add('off');
+          $('lastlogin').textContent='Data per '+hhmm(p.ts);
+          toast('Tidak ada sinyal. Menampilkan data tersimpan per '+hhmm(p.ts)+'.');
+          updateChip();return;
+        }
+      }
+      $('sys').textContent='System Offline';$('dot').classList.add('off');updateChip();
+      toast('Gagal memuat data: '+errMsg(err));
+    })
     .getDashboardData(TOKEN);
 }
 
@@ -684,13 +719,97 @@ document.addEventListener('keydown',e=>{
 $('f-save').onclick=()=>{
   const desc=$('f-desc').value.trim();
   if(!desc){$('f-err').textContent='Deskripsi wajib diisi.';return}
+  const rec={cid:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'c'+Date.now()+Math.random().toString(36).slice(2,10),
+    type:$('f-type').value,desc:desc,site:$('f-site').value,dept:$('f-dept').value,uid:ME.id,ts:Date.now()};
   const btn=$('f-save');btn.disabled=true;btn.textContent='Menyimpan…';
   const reset=()=>{btn.disabled=false;btn.textContent='Simpan laporan'};
+  const toQueue=()=>{const q=queue();q.push(rec);return lsSet(QK,q)};
+  const saveLocal=()=>{
+    if(!toQueue()){$('f-err').textContent='Penyimpanan perangkat penuh. Laporan belum tersimpan.';return}
+    closeModal();updateChip();toast('Tersimpan di perangkat. Dikirim otomatis saat ada sinyal.');
+  };
+  if(navigator.onLine===false){reset();saveLocal();return}
   google.script.run
-    .withSuccessHandler(res=>{reset();closeModal();render(res.data);toast('Laporan tersimpan: '+res.id)})
-    .withFailureHandler(err=>{reset();if(sessionGone(err))return;$('f-err').textContent=errMsg(err)})
-    .addRecord(TOKEN,$('f-type').value,desc,$('f-site').value,$('f-dept').value);
+    .withSuccessHandler(res=>{OFFMODE=false;reset();closeModal();keepPack(res.data);render(res.data);updateChip();toast('Laporan tersimpan: '+res.id)})
+    .withFailureHandler(err=>{
+      reset();
+      if(String(err.message).indexOf('SESSION_EXPIRED')>-1){toQueue();sessionGone(err);return}   // jangan hilangkan ketikan
+      if(err.net){OFFMODE=true;saveLocal();return}
+      $('f-err').textContent=errMsg(err);
+    })
+    .addRecord(TOKEN,rec.type,desc,rec.site,rec.dept,rec.cid);
 };
+
+/* ---------- Mode offline: data tersimpan + antrean laporan ---------- */
+const PK='sims_pack',QK='sims_queue';
+let OFFMODE=false,FLUSHING=false;
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function hhmm(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function queue(){return lsGet(QK)||[]}
+function myQueue(){return ME?queue().filter(q=>q.uid===ME.id):[]}
+function isOffline(){return OFFMODE||navigator.onLine===false}
+function keepPack(d){const p=lsGet(PK);if(p&&ME){p.data=d;p.user=ME;p.ts=Date.now();lsSet(PK,p)}}
+
+function updateChip(){
+  const c=$('syncChip');if(!c)return;
+  const p=ME?lsGet(PK):null,n=myQueue().length;
+  let cls='',txt='';
+  if(ME&&isOffline()){cls='warn';txt='☁ Offline'+(n?' · '+n+' laporan menunggu':'')+(p?' · data '+hhmm(p.ts):'')}
+  else if(ME&&n){cls='busy';txt='⟳ '+n+' laporan menunggu dikirim'}
+  else if(p){txt='☁✓ Siap offline · '+hhmm(p.ts)}
+  c.className='syncchip '+cls;c.hidden=!txt;$('syncT').textContent=txt;
+}
+
+async function prepOffline(){
+  if(isOffline())return toast('Butuh koneksi internet untuk menyiapkan mode offline.');
+  if(!('serviceWorker' in navigator))return toast('Browser ini belum mendukung mode offline.');
+  const b=$('btnOffline');b.disabled=true;b.textContent='⏳ Menyiapkan…';
+  try{
+    const d=await new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).getDashboardData(TOKEN));
+    const reg=await navigator.serviceWorker.ready;
+    if(!reg.active)throw new Error('Pekerja latar belum aktif. Muat ulang halaman lalu coba lagi.');
+    await new Promise((ok,no)=>{
+      const ch=new MessageChannel(),t=setTimeout(()=>no(new Error('Waktu habis saat menyimpan berkas.')),90000);
+      ch.port1.onmessage=e=>{clearTimeout(t);e.data&&e.data.ok?ok():no(new Error('Berkas aplikasi gagal disimpan.'))};
+      reg.active.postMessage({type:'precache'},[ch.port2]);
+    });
+    if(!lsSet(PK,{ts:Date.now(),token:TOKEN,user:ME,data:d}))throw new Error('Penyimpanan perangkat penuh atau diblokir.');
+    lsSet('sims_tok',TOKEN);
+    render(d);toast('Siap dipakai tanpa sinyal.');
+  }catch(e){if(!sessionGone(e))toast('Gagal menyiapkan offline: '+errMsg(e))}
+  b.disabled=false;b.textContent='☁ Siapkan offline';updateChip();
+}
+
+async function flushQueue(){
+  if(FLUSHING||!TOKEN||!ME||navigator.onLine===false)return;
+  FLUSHING=true;
+  try{
+    for(;;){
+      const it=myQueue()[0];if(!it)break;
+      updateChip();
+      let res;
+      try{
+        res=await new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).addRecord(TOKEN,it.type,it.desc,it.site,it.dept,it.cid));
+      }catch(err){
+        if(err.net){OFFMODE=true;break}
+        if(String(err.message).indexOf('SESSION_EXPIRED')>-1){sessionGone(err);break}
+        lsSet(QK,queue().filter(q=>q.cid!==it.cid));     // ditolak server (mis. akses dicabut): buang agar antrean tidak macet
+        toast('Laporan ditolak server: '+errMsg(err)+' ("'+String(it.desc).slice(0,40)+'")');
+        continue;
+      }
+      OFFMODE=false;lsSet(QK,queue().filter(q=>q.cid!==it.cid));
+      keepPack(res.data);if(!$('content').hidden)render(res.data);
+    }
+  }finally{FLUSHING=false;updateChip()}
+}
+window.addEventListener('online',()=>{OFFMODE=false;updateChip();if(TOKEN){flushQueue();if(!$('content').hidden)load()}});
+window.addEventListener('offline',updateChip);
+setInterval(()=>{
+  if(!TOKEN||navigator.onLine===false||FLUSHING)return;
+  if(OFFMODE&&!$('content').hidden)load();else if(myQueue().length)flushQueue();
+},20000);
 
 buildStatic();boot();
 </script>
