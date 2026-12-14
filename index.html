@@ -354,6 +354,7 @@ tr:hover td{background:#fffaf6}
 
     <div class="content" id="admin" hidden></div>
     <div class="content" id="picaapp" hidden></div>
+    <div class="content" id="incapp" hidden></div>
 
     <div class="content auditapp" id="auditapp" hidden>
       <div class="au-bar">
@@ -414,6 +415,13 @@ tr:hover td{background:#fffaf6}
     <div class="row"><button class="btn sec" id="f-cancel">Batal</button><button class="btn pri" id="f-save">Simpan laporan</button></div>
   </div>
 </div>
+<div class="modal" id="imodal" role="dialog" aria-modal="true" aria-labelledby="ict">
+  <div class="card wide pica-card">
+    <div class="pi-head"><h2 id="ict">Insiden</h2><button class="btn sec" id="ic-close" type="button">Tutup</button></div>
+    <div id="ic-body"></div>
+    <div class="err" id="ic-err" role="alert"></div>
+  </div>
+</div>
 <div class="modal" id="pimodal" role="dialog" aria-modal="true" aria-labelledby="pit">
   <div class="card wide pica-card">
     <div class="pi-head"><h2 id="pit">PICA</h2><button class="btn sec" id="pi-close" type="button">Tutup</button></div>
@@ -429,7 +437,7 @@ let TOKEN=null, ME=null, REFS=null, ROWS=[], EDIT=null, FORCED=false;
 const CUR={mod:'dashboard',tab:null};
 const SKEY='sims_token';
 
-const NAVS=[['🏠','Dashboard','dashboard'],['🛡️','HSE Management'],['⚠️','Risk Management'],['🛠️','PICA','pica'],['💡','Improvement'],['🎓','Competency'],['✅','Compliance'],['📝','Audit','audit-app'],['📁','Document Control'],['📈','Reporting']];
+const NAVS=[['🏠','Dashboard','dashboard'],['🛡️','HSE Management'],['⚠️','Risk Management'],['🚨','Incident','incident'],['🛠️','PICA','pica'],['💡','Improvement'],['🎓','Competency'],['✅','Compliance'],['📝','Audit','audit-app'],['📁','Document Control'],['📈','Reporting']];
 const MODS={
   users:{icon:'👤',title:'User Management',perm:'users.manage',tabs:['users']},
   org:{icon:'🏢',title:'Organization & Department',perm:'org.manage',tabs:['departments']},
@@ -478,7 +486,7 @@ function sessionGone(err){
 function fail(err){if(!sessionGone(err))toast(errMsg(err))}
 function resetAudit(){const f=$('au-frame');if(f)f.src='about:blank'}
 function showLogin(){resetAudit();
-  ['pwmodal','amodal','smodal','pimodal','modal'].forEach(i=>$(i).classList.remove('open'));
+  ['pwmodal','amodal','smodal','imodal','pimodal','modal'].forEach(i=>$(i).classList.remove('open'));
   $('app').hidden=true;$('login').hidden=false;$('l-pw').value='';$('l-err').textContent='';$('l-email').focus();
 }
 function enter(u){
@@ -506,12 +514,12 @@ function boot(){
 function buildNav(){
   const li=(ic,nm,mod,chev)=>`<li><button data-mod="${mod||''}" data-name="${esc(nm)}"><span class="ic">${ic}</span>${esc(nm)}${chev?'<span class="chev">›</span>':''}</button></li>`;
   let h='';
-  NAVS.forEach(n=>{if(n[2]==='dashboard'&&!can('dashboard.view'))return;if(n[2]==='audit-app'&&!can('eiasmkp.access'))return;if(n[2]==='pica'&&!can('pica.view'))return;h+=li(n[0],n[1],n[2],!n[2])});
+  NAVS.forEach(n=>{if(n[2]==='dashboard'&&!can('dashboard.view'))return;if(n[2]==='audit-app'&&!can('eiasmkp.access'))return;if(n[2]==='pica'&&!can('pica.view'))return;if(n[2]==='incident'&&!can('incident.view'))return;h+=li(n[0],n[1],n[2],!n[2])});
   const adm=Object.keys(MODS).filter(k=>can(MODS[k].perm));
   if(adm.length){h+='<li class="grp">Corporate & Master Data</li>';adm.forEach(k=>{h+=li(MODS[k].icon,MODS[k].title,k)})}
   $('nav').innerHTML=h;
 }
-function showPane(id){['content','admin','auditapp','picaapp'].forEach(x=>$(x).hidden=(x!==id))}
+function showPane(id){['content','admin','auditapp','picaapp','incapp'].forEach(x=>$(x).hidden=(x!==id))}
 function openAudit(){
   const f=$('au-frame');
   if(f.getAttribute('src')!==EIASMKP_URL)f.src=EIASMKP_URL;     // dimuat sekali, sesi login E-IASMKP tetap hidup
@@ -529,6 +537,10 @@ function go(mod){
   if(mod==='pica'){
     if(!can('pica.view'))return toast('Anda tidak punya akses ke modul PICA.');
     showPane('picaapp');loadPica();return;
+  }
+  if(mod==='incident'){
+    if(!can('incident.view'))return toast('Anda tidak punya akses ke modul Incident.');
+    showPane('incapp');loadInc();return;
   }
   CUR.mod=mod;CUR.tab=MODS[mod].tabs[0];
   showPane('admin');
@@ -805,7 +817,7 @@ $('f-cancel').onclick=closeModal;
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  closeModal();['amodal','smodal','pimodal'].forEach(i=>$(i).classList.remove('open'));
+  closeModal();['amodal','smodal','imodal','pimodal'].forEach(i=>$(i).classList.remove('open'));
   if(!FORCED)$('pwmodal').classList.remove('open');
 });
 $('f-save').onclick=()=>{
@@ -873,10 +885,11 @@ $('picaapp').addEventListener('click',e=>{
 });
 $('picaapp').addEventListener('input',e=>{if(e.target.id==='pq'){PI.q=e.target.value;paintPicaList()}});
 
-function openPica(id){
+function openPica(id,pre){
   $('pi-err').textContent='';
+  PI.fromInc=!!(pre&&pre.Source_Type==='Incident');
   if(!id){
-    renderPica({pica:{Status:'(baru)',Source_Type:'Manual',Site_ID:(PI.refs.sites[0]||{}).id||'',Dept_ID:(PI.refs.depts[0]||{}).id||''},
+    renderPica({pica:Object.assign({Status:'(baru)',Source_Type:'Manual',Site_ID:(PI.refs.sites[0]||{}).id||'',Dept_ID:(PI.refs.depts[0]||{}).id||''},pre||{}),
       caps:{isNew:true,editCore:true,editPlan:true},history:[],evidence:[],users:{}});
     return;
   }
@@ -954,7 +967,7 @@ function picaAction(act,btn){
   picaBusy(true);
   const note=(document.getElementById('pi-note')||{}).value||'';
   const refresh=id=>{picaBusy(false);openPica(id);loadPica()};
-  if(act==='create'){picaSaveThen(id=>{picaBusy(false);closePica();toast('PICA dibuat: '+id);loadPica()});return}
+  if(act==='create'){picaSaveThen(id=>{picaBusy(false);closePica();toast('PICA dibuat: '+id);if(PI.fromInc){PI.fromInc=false;incAfterPica()}else loadPica()});return}
   if(act==='save'){picaSaveThen(id=>{toast('Perubahan tersimpan.');refresh(id)});return}
   const m={start:['In Progress',''],submit:['Pending Verification',''],close:['Closed','Effective'],'return':['In Progress','Not Effective'],reject:['Rejected','']}[act];
   picaSaveThen(id=>{
@@ -991,6 +1004,216 @@ $('pimodal').addEventListener('click',e=>{
   const b=e.target.closest('[data-pact]');if(b)picaAction(b.dataset.pact,b);
 });
 $('pimodal').addEventListener('change',e=>{if(e.target.id==='pi-file')picaUpload(e.target)});
+
+/* ---------- INSIDEN ---------- */
+const IST=['Reported','Classified','Investigating','Pending Review','Corrective Action','Overdue','Closed','Cancelled'];
+const ICLS={'Reported':'p-open','Classified':'p-pend','Investigating':'p-prog','Pending Review':'p-pend','Corrective Action':'p-prog','Overdue':'p-over','Closed':'p-done','Cancelled':'p-rej'};
+const INC={rows:[],counts:{},refs:null,f:'',q:'',cur:null,busy:false};
+const ibadge=x=>`<span class="pbadge ${ICLS[x]||''}">${esc(x)}</span>`;
+function nowLocal(){const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())}
+
+function loadInc(){
+  $('incapp').innerHTML='<p class="mut">Memuat…</p>';
+  let n=2;const fin=()=>{if(--n===0)paintInc()};
+  google.script.run.withSuccessHandler(r=>{INC.refs=r;fin()}).withFailureHandler(fail).incRefs(TOKEN);
+  google.script.run.withSuccessHandler(r=>{INC.rows=r.rows;INC.counts=r.counts;fin()}).withFailureHandler(fail).incList(TOKEN);
+}
+function paintInc(){
+  $('incapp').innerHTML=`<div class="adm-h"><h2>Incident · Manajemen Insiden</h2><div class="spacer"></div>${INC.refs.canCreate?'<button class="addbtn" data-iact="new" type="button">+ Laporkan insiden</button>':''}</div>
+    <div class="pchips" id="ichips"></div>
+    <div class="ptool"><input id="iq" type="search" placeholder="Cari nomor, kejadian, lokasi, atau investigator" aria-label="Cari insiden" value="${esc(INC.q)}"></div>
+    <div class="tblwrap"><table><thead><tr><th>Nomor</th><th>Kejadian</th><th>Lokasi</th><th>Waktu kejadian</th><th>Klasifikasi</th><th>Investigator</th><th>Status</th></tr></thead><tbody id="itb"></tbody></table></div>`;
+  paintIncList();
+}
+function paintIncList(){
+  const C=INC.counts,N=INC.refs.names;
+  $('ichips').innerHTML=[['','Semua',C.total]].concat(IST.map(x=>[x,x,C[x]||0])).map(c=>`<button type="button" class="pchip ${INC.f===c[0]?'on':''}" data-if="${esc(c[0])}">${esc(c[1])}<b>${c[2]}</b></button>`).join('');
+  const q=INC.q.trim().toLowerCase();
+  const rows=INC.rows.filter(r=>{
+    if(INC.f==='Overdue'&&!r.Overdue)return false;
+    if(INC.f&&INC.f!=='Overdue'&&r.Status!==INC.f)return false;
+    if(q&&(r.ID+' '+r.Description+' '+(N.sites[r.Site]||'')+' '+(N.depts[r.Department]||'')+' '+(N.employees[r.Investigator_ID]||'')).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+  $('itb').innerHTML=rows.map(r=>`<tr data-iid="${esc(r.ID)}"><td>${esc(r.ID)}</td><td>${esc(String(r.Description).slice(0,90))}</td><td>${esc(N.sites[r.Site]||r.Site||'-')}<br><span class="mut">${esc(N.depts[r.Department]||r.Department||'')}</span></td><td>${esc(String(r.Occurred_At||r.Date||'-').replace('T',' '))}</td><td>${r.Incident_Type?esc(r.Incident_Type)+'<br><span class="mut">'+esc(r.Severity||'')+'</span>':'<span class="mut">Belum</span>'}</td><td>${esc(N.employees[r.Investigator_ID]||'-')}${r.Overdue?'<span class="late">terlambat '+r.DaysLate+' hari</span>':''}</td><td>${ibadge(r.Status)}${r.Overdue?' '+ibadge('Overdue'):''}</td></tr>`).join('')
+    ||'<tr><td colspan="7" class="mut">Tidak ada insiden yang cocok.</td></tr>';
+}
+$('incapp').addEventListener('click',e=>{
+  const chip=e.target.closest('[data-if]');if(chip){INC.f=chip.dataset.if;paintIncList();return}
+  if(e.target.closest('[data-iact="new"]')){openIncident(null);return}
+  const tr=e.target.closest('tr[data-iid]');if(tr)openIncident(tr.dataset.iid);
+});
+$('incapp').addEventListener('input',e=>{if(e.target.id==='iq'){INC.q=e.target.value;paintIncList()}});
+
+function openIncident(id){
+  $('ic-err').textContent='';
+  if(!id){
+    renderIncident({inc:{Status:'(baru)',Occurred_At:nowLocal(),Site:(INC.refs.sites[0]||{}).id||'',Department:(INC.refs.depts[0]||{}).id||''},
+      caps:{isNew:true,editReport:true},history:[],evidence:[],linkedPica:[],users:{},investigation:null});
+    return;
+  }
+  google.script.run.withSuccessHandler(renderIncident).withFailureHandler(fail).incGet(TOKEN,id);
+}
+function closeInc(){$('imodal').classList.remove('open')}
+
+function renderIncident(d){
+  INC.cur=d;
+  const i=d.inc,c=d.caps,R=INC.refs,N=R.names,isNew=!!c.isNew,inv=d.investigation||{},st=i.Status;
+  const lab=(k,t,req)=>`<label for="ic-${k}">${esc(t)}${req?' *':''}</label>`;
+  const ro=(k,t,v,cls)=>`<div class="${cls||''}">${lab(k,t)}<div class="ro">${esc(v||'-')}</div></div>`;
+  const text=(k,t,r,src)=>{const v=(src||i)[k];return r?ro(k,t,v):`<div>${lab(k,t)}<input id="ic-${k}" value="${esc(v||'')}" maxlength="200"></div>`};
+  const area=(k,t,r,req,src)=>{const v=(src||i)[k];return r?ro(k,t,v,'pfull'):`<div class="pfull">${lab(k,t,req)}<textarea class="tall" id="ic-${k}" maxlength="2000">${esc(v||'')}</textarea></div>`};
+  const dt=(k,t,r,req)=>r?ro(k,t,String(i[k]||'').replace('T',' ')):`<div>${lab(k,t,req)}<input id="ic-${k}" type="datetime-local" value="${esc(String(i[k]||'').slice(0,16))}" max="${nowLocal()}"></div>`;
+  const dd=(k,t,r)=>r?ro(k,t,String(i[k]||'').slice(0,10)):`<div>${lab(k,t)}<input id="ic-${k}" type="date" value="${esc(String(i[k]||'').slice(0,10))}"></div>`;
+  const sel=(k,t,opts,r,names,req)=>{
+    const cur=i[k]||'';
+    if(r)return ro(k,t,(names&&names[cur])||cur);
+    const o=opts.slice();if(cur&&!o.some(x=>x.id===cur))o.push({id:cur,name:(names&&names[cur])||cur});
+    return `<div>${lab(k,t,req)}<select id="ic-${k}"><option value="">${req?'Pilih…':'(kosong)'}</option>${o.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`;
+  };
+  const strs=a=>a.map(x=>({id:x,name:x}));
+  $('ict').innerHTML=esc(isNew?'Laporkan insiden':i.ID)+(i.ID?' '+ibadge(st)+(i.Overdue?' '+ibadge('Overdue'):''):'');
+
+  const idx=isNew?0:({'Reported':0,'Classified':1,'Investigating':2,'Pending Review':3,'Corrective Action':4,'Closed':5})[st];
+  let h=st==='Cancelled'?'<div class="pstages"><span class="pstage on" style="background:#555">Dibatalkan</span></div>'
+    :`<div class="pstages">${['Dilaporkan','Klasifikasi','Investigasi','Review','Tindakan korektif','Selesai'].map((x,n)=>`<span class="pstage ${n<idx?'done':''} ${n===idx?'on':''}">${x}</span>`).join('')}</div>`;
+  if(i.Overdue)h+=`<p class="late">Investigasi melewati jatuh tempo ${i.DaysLate} hari. Status tetap ${esc(st)}.</p>`;
+  if(i.ID)h+=`<p class="mut">Dilaporkan oleh ${esc(i.Reporter||'-')} pada ${esc(String(i.Date||'').replace('T',' ').slice(0,16))}</p>`;
+
+  h+='<div class="psec"><h3>1. Pelaporan</h3><div class="pgrid">'
+    +dt('Occurred_At','Waktu kejadian',!c.editReport,1)
+    +(isNew?sel('Site','Site',R.sites,false,N.sites,1):ro('Site','Site',N.sites[i.Site]||i.Site))
+    +(isNew?sel('Department','Departemen',R.depts,false,N.depts,1):ro('Department','Departemen',N.depts[i.Department]||i.Department))
+    +text('Location_Detail','Lokasi detail kejadian',!c.editReport)
+    +area('Description','Uraian kejadian',!c.editReport,1)
+    +area('Immediate_Action','Tindakan segera yang dilakukan',!c.editReport)
+    +'</div></div>';
+
+  if(!isNew&&(st!=='Reported'||c.editClass)&&st!=='Cancelled'){
+    h+='<div class="psec"><h3>2. Review HSE dan klasifikasi</h3><div class="pgrid">'
+      +sel('Incident_Type','Kategori insiden',strs(R.categories),!c.editClass,null,1)
+      +sel('Severity','Tingkat keparahan',strs(R.severities),!c.editClass,null,1)
+      +area('Review_Note','Catatan review',!c.editClass)
+      +'</div></div>';
+  }
+  if(st==='Cancelled')h+=`<p class="psec"><b>Alasan pembatalan:</b> ${esc(i.Cancel_Reason||'-')}</p>`;
+
+  if(!isNew&&['Classified','Investigating','Pending Review','Corrective Action','Closed'].indexOf(st)>-1){
+    const asg=c.assign||c.reassign;
+    h+='<div class="psec"><h3>3. Investigasi</h3><div class="pgrid">'
+      +sel('Investigator_ID','Investigator',R.employees,!asg,N.employees,asg?1:0)
+      +dd('Investigation_Due','Jatuh tempo investigasi',!asg);
+    if(['Investigating','Pending Review','Corrective Action','Closed'].indexOf(st)>-1){
+      const ed=c.editInvestigation;
+      h+=area('Findings','Temuan investigasi (kronologi dan fakta)',!ed,0,inv)
+        +area('Root_Cause','Analisis akar masalah (root cause)',!ed,0,inv)
+        +area('Recommendation','Rekomendasi',!ed,0,inv);
+    }
+    h+='</div></div>';
+  }
+  if(!isNew){
+    h+=`<div class="psec"><h3>4. Evidence</h3>${d.evidence.length?d.evidence.map(e=>`<div class="pev"><span>📎 ${esc(e.name)}</span>${e.status==='Reviewed'?'<span class="pbadge p-rej">tahap sebelumnya</span>':''}<span class="mut">${esc(e.by)} · ${pdt(e.at)} · ${Math.max(1,Math.round(e.size/1024))} KB</span><button class="btn sec" type="button" data-iact="dl" data-ev="${esc(e.id)}">Unduh</button></div>`).join(''):'<p class="mut">Belum ada evidence.</p>'}${c.upload?'<div style="margin-top:8px"><label for="ic-file">Unggah evidence (JPG, PNG, WEBP, atau PDF, maks. 5 MB)</label><input id="ic-file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"></div>':''}</div>`;
+  }
+  if(!isNew&&(st==='Corrective Action'||st==='Closed'||d.linkedPica.length)){
+    h+=`<div class="psec"><h3>5. Tindakan korektif (PICA)</h3>${d.linkedPica.length?d.linkedPica.map(p=>`<div class="pev"><span>${esc(p.ID)} — ${esc(String(p.Problem).slice(0,80))}</span>${pbadge(p.Status)}${p.Overdue?pbadge('Overdue'):''}<span class="mut">target ${esc(p.Target_Date||'-')}</span><button class="btn sec" type="button" data-ipica="${esc(p.ID)}">Buka</button></div>`).join(''):'<p class="mut">Belum ada PICA untuk insiden ini.</p>'}${c.createPica?'<div class="pact"><button class="btn ok" type="button" data-iact="pica">+ Buat PICA dari insiden ini</button></div>':''}</div>`;
+  }
+  if(!isNew&&(st==='Corrective Action'||st==='Closed')){
+    h+='<div class="psec"><h3>6. Penutupan</h3><div class="pgrid">'
+      +area('Lessons_Learned','Pelajaran yang diperoleh (lessons learned)',!c.editClosure,1)
+      +area('Closure_Note','Catatan penutupan (wajib bila tidak ada PICA)',!c.editClosure)
+      +'</div></div>';
+  }
+  const anyEdit=c.editReport||c.editClass||c.reassign||c.editInvestigation||c.editClosure;
+  const B=(a,cls,t)=>`<button class="btn ${cls}" type="button" data-iact="${a}">${t}</button>`;
+  const btns=(isNew?B('create','pri','Laporkan insiden'):(anyEdit?B('save','pri','Simpan perubahan'):''))
+    +(c.classify?B('classify','ok','Klasifikasikan'):'')+(c.assign?B('assign','ok','Tugaskan investigator'):'')
+    +(c.submit?B('submit','ok','Ajukan review'):'')+(c.approve?B('approve','ok','✔ Setujui investigasi'):'')
+    +(c.returnBack?B('return','sec','↩ Kembalikan ke investigator'):'')+(c.close?B('close','ok','Tutup insiden'):'')
+    +(c.cancel?B('cancel','warn','Batalkan laporan'):'');
+  const note=c.cancel||c.returnBack||c.approve||c.classify||c.close;
+  if(btns||note)h+=`<div class="psec"><h3>Tindakan</h3>${note?'<label for="ic-note">Catatan (wajib untuk membatalkan atau mengembalikan investigasi)</label><textarea id="ic-note" maxlength="500"></textarea>':''}<div class="pact">${btns}</div></div>`;
+  if(!isNew)h+=`<div class="psec"><h3>Riwayat tahap</h3><ul class="ptl">${d.history.map(x=>`<li>${pdt(x.Changed_At)} · ${esc(d.users[x.Changed_By]||x.Changed_By)}: ${x.From_Status&&x.From_Status!==x.To_Status?esc(x.From_Status)+' → ':''}<b>${esc(x.To_Status)}</b>${x.Note?' — '+esc(x.Note):''}</li>`).join('')}</ul></div>`;
+  $('ic-body').innerHTML=h;
+  $('imodal').classList.add('open');
+}
+
+function icollect(){
+  const rec={};
+  ['Description','Occurred_At','Site','Department','Location_Detail','Immediate_Action','Incident_Type','Severity','Review_Note','Investigator_ID','Investigation_Due','Findings','Root_Cause','Recommendation','Lessons_Learned','Closure_Note']
+    .forEach(k=>{const el=document.getElementById('ic-'+k);if(el)rec[k]=el.value});
+  if(INC.cur.inc.ID)rec.ID=INC.cur.inc.ID;
+  return rec;
+}
+function iBusy(on){INC.busy=on;document.querySelectorAll('#ic-body button').forEach(b=>{b.disabled=on})}
+function iErr(err){iBusy(false);if(sessionGone(err))return;$('ic-err').textContent=errMsg(err)}
+function iSaveThen(next){
+  const d=INC.cur,c=d.caps;
+  if(!d.inc.ID)google.script.run.withSuccessHandler(r=>next(r.id)).withFailureHandler(iErr).incCreate(TOKEN,icollect());
+  else if(c.editReport||c.editClass||c.reassign||c.editInvestigation||c.editClosure)google.script.run.withSuccessHandler(r=>next(r.id)).withFailureHandler(iErr).incSave(TOKEN,icollect());
+  else next(d.inc.ID);
+}
+function iaction(act,btn){
+  if(INC.busy)return;
+  $('ic-err').textContent='';
+  if(act==='dl'){iDownload(btn.dataset.ev);return}
+  if(act==='pica'){iNewPica();return}
+  iBusy(true);
+  const val=k=>(document.getElementById('ic-'+k)||{}).value||'';
+  const note=val('note');
+  const refresh=id=>{iBusy(false);openIncident(id);loadInc()};
+  if(act==='create'){iSaveThen(id=>{iBusy(false);closeInc();toast('Insiden dilaporkan: '+id);loadInc()});return}
+  if(act==='save'){iSaveThen(id=>{toast('Perubahan tersimpan.');refresh(id)});return}
+  const to={classify:'Classified',assign:'Investigating',submit:'Pending Review',approve:'Corrective Action','return':'Investigating',close:'Closed',cancel:'Cancelled'}[act];
+  const extra=act==='classify'?{Incident_Type:val('Incident_Type'),Severity:val('Severity')}
+    :act==='assign'?{Investigator_ID:val('Investigator_ID'),Investigation_Due:val('Investigation_Due')}:{};
+  const doTr=id=>google.script.run.withSuccessHandler(()=>{toast('Tahap diperbarui.');refresh(id)}).withFailureHandler(iErr).incTransition(TOKEN,id,to,note,extra);
+  if(act==='cancel'||act==='return'){doTr(INC.cur.inc.ID);return}     // tanpa menyimpan isian lain
+  iSaveThen(doTr);
+}
+function ensurePicaRefs(cb){
+  if(PI.refs){cb();return}
+  google.script.run.withSuccessHandler(r=>{PI.refs=r;cb()}).withFailureHandler(fail).picaRefs(TOKEN);
+}
+function iNewPica(){
+  const i=INC.cur.inc,inv=INC.cur.investigation||{};
+  ensurePicaRefs(()=>openPica(null,{Source_Type:'Incident',Source_ID:i.ID,Site_ID:i.Site,Dept_ID:i.Department,
+    Problem:('Tindak lanjut insiden '+i.ID+': '+(inv.Recommendation||i.Description||'')).slice(0,400),
+    Root_Cause:inv.Root_Cause||'',Corrective_Action:inv.Recommendation||''}));
+}
+function openLinkedPica(id){ensurePicaRefs(()=>openPica(id))}
+function incAfterPica(){if($('imodal').classList.contains('open')&&INC.cur&&INC.cur.inc.ID)openIncident(INC.cur.inc.ID)}
+
+function iupload(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  $('ic-err').textContent='';
+  if(f.size>5*1024*1024){inp.value='';$('ic-err').textContent='Berkas lebih dari 5 MB.';return}
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const b64=String(rd.result).split(',')[1]||'';
+    iBusy(true);
+    iSaveThen(id=>google.script.run.withSuccessHandler(()=>{toast('Evidence terunggah.');iBusy(false);openIncident(id)}).withFailureHandler(iErr).uploadEvidence(TOKEN,'Incident',id,f.name,f.type,b64));
+  };
+  rd.onerror=()=>{$('ic-err').textContent='Berkas tidak dapat dibaca.'};
+  rd.readAsDataURL(f);
+}
+function iDownload(id){
+  iBusy(true);
+  google.script.run.withSuccessHandler(r=>{
+    iBusy(false);
+    const bin=atob(r.base64),u8=new Uint8Array(bin.length);
+    for(let n=0;n<bin.length;n++)u8[n]=bin.charCodeAt(n);
+    const url=URL.createObjectURL(new Blob([u8],{type:r.mime}));
+    const a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }).withFailureHandler(iErr).getEvidenceFile(TOKEN,id);
+}
+$('ic-close').onclick=closeInc;
+$('imodal').addEventListener('click',e=>{
+  if(e.target.id==='imodal'){closeInc();return}
+  const b=e.target.closest('[data-iact]');if(b){iaction(b.dataset.iact,b);return}
+  const pp=e.target.closest('[data-ipica]');if(pp)openLinkedPica(pp.dataset.ipica);
+});
+$('imodal').addEventListener('change',e=>{if(e.target.id==='ic-file')iupload(e.target)});
 
 /* ---------- Mode offline: data tersimpan + antrean laporan ---------- */
 const PK='sims_pack',QK='sims_queue';
