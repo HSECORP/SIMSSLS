@@ -1,8 +1,8 @@
 /* Service worker SIMS: menyimpan kerangka aplikasi, Chart.js, dan font agar bisa dibuka tanpa sinyal.
    Data API (Apps Script) tidak pernah di-cache di sini; data tersimpan ada di localStorage halaman. */
-const VER = 'sims-v2';
+const VER = 'sims-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
-const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'];
+const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
 const FONT_CSS = ['https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@1,700;1,800&display=swap'];
 const THIRD = /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 
