@@ -633,6 +633,15 @@ div.autosave{margin:-4px 0 8px;text-align:left}
 .peepo .pyn{display:flex;gap:8px}.peepo .pyn .chk{margin:0!important}
 .peepo input.pk{padding:5px 8px}
 @media (max-width:760px){.peepo{grid-template-columns:44px 1fr}.peepo .pyn,.peepo input.pk{grid-column:2}}
+.skpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
+.skpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.skpi b{display:block;font-size:24px;color:var(--maroon);line-height:1.2}.skpi span{font-size:12.5px;color:var(--muted)}
+.chkitem{border-bottom:1px solid #f0e6df;padding:8px 0}
+.chkitem .cq{font-size:13.5px;margin-bottom:4px}
+.chkitem .cr{display:grid;grid-template-columns:230px 1fr;gap:8px;align-items:start}
+.chkitem .cp{margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px}
+.chkitem .cf{margin-top:4px;font-size:13px}
+@media (max-width:760px){.chkitem .cr{grid-template-columns:1fr}}
 #auditapp{display:flex;flex-direction:column;padding:12px 14px;gap:10px;height:calc(100vh - 36px - 66px)}
 .au-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .au-bar b{font-size:16px;color:var(--maroon)}
@@ -727,6 +736,7 @@ div.autosave{margin:-4px 0 8px;text-align:left}
     <div class="content" id="admin" hidden></div>
     <div class="content" id="picaapp" hidden></div>
     <div class="content" id="incapp" hidden></div>
+    <div class="content" id="safetyapp" hidden></div>
 
     <div class="content auditapp" id="auditapp" hidden>
       <div class="au-bar">
@@ -788,6 +798,27 @@ div.autosave{margin:-4px 0 8px;text-align:left}
     <div class="row"><button class="btn sec" id="f-cancel">Batal</button><button class="btn pri" id="f-save">Simpan laporan</button></div>
   </div>
 </div>
+<div class="modal" id="inmodal" role="dialog" aria-modal="true" aria-labelledby="int">
+  <div class="card wide pica-card">
+    <div class="pi-head"><h2 id="int">Inspeksi</h2><span class="autosave" id="in-as"></span><button class="btn sec" id="in-close" type="button">Tutup</button></div>
+    <div id="in-body"></div>
+    <div class="err" id="in-err" role="alert"></div>
+  </div>
+</div>
+<div class="modal" id="fnmodal" role="dialog" aria-modal="true" aria-labelledby="fnt">
+  <div class="card wide pica-card">
+    <div class="pi-head"><h2 id="fnt">Temuan</h2><span class="autosave" id="fn-as"></span><button class="btn sec" id="fn-close" type="button">Tutup</button></div>
+    <div id="fn-body"></div>
+    <div class="err" id="fn-err" role="alert"></div>
+  </div>
+</div>
+<div class="modal" id="obmodal" role="dialog" aria-modal="true" aria-labelledby="obt">
+  <div class="card wide pica-card">
+    <div class="pi-head"><h2 id="obt">Observasi</h2><span class="autosave" id="ob-as"></span><button class="btn sec" id="ob-close" type="button">Tutup</button></div>
+    <div id="ob-body"></div>
+    <div class="err" id="ob-err" role="alert"></div>
+  </div>
+</div>
 <div class="modal" id="imodal" role="dialog" aria-modal="true" aria-labelledby="ict">
   <div class="card wide pica-card">
     <div class="pi-head"><h2 id="ict">Insiden</h2><span class="autosave" id="ic-as"></span><button class="btn sec" id="ic-close" type="button">Tutup</button></div>
@@ -817,7 +848,7 @@ let TOKEN=null, ME=null, REFS=null, ROWS=[], EDIT=null, FORCED=false;
 const CUR={mod:'dashboard',tab:null};
 const SKEY='sims_token';
 
-const NAVS=[['🏠','Dashboard','dashboard'],['🛡️','HSE Management'],['⚠️','Risk Management'],['🚨','Incident','incident'],['🛠️','PICA','pica'],['💡','Improvement'],['🎓','Competency'],['✅','Compliance'],['📝','Audit','audit-app'],['📁','Document Control'],['📈','Reporting']];
+const NAVS=[['🏠','Dashboard','dashboard'],['🛡️','HSE Management'],['🦺','Safety Inspection','insp'],['👁️','Safety Observation','obs'],['⚠️','Hazard Reporting','hazard'],['📌','Temuan (Findings)','find'],['⚠️','Risk Management'],['🚨','Incident','incident'],['🛠️','PICA','pica'],['💡','Improvement'],['🎓','Competency'],['✅','Compliance'],['📝','Audit','audit-app'],['📁','Document Control'],['📈','Reporting']];
 const MODS={
   users:{icon:'👤',title:'User Management',perm:'users.manage',tabs:['users']},
   org:{icon:'🏢',title:'Organization & Department',perm:'org.manage',tabs:['departments']},
@@ -866,7 +897,7 @@ function sessionGone(err){
 function fail(err){if(!sessionGone(err))toast(errMsg(err))}
 function resetAudit(){const f=$('au-frame');if(f)f.src='about:blank'}
 function showLogin(){resetAudit();asStop();
-  ['pwmodal','amodal','smodal','imodal','icmodal','pimodal','modal'].forEach(i=>$(i).classList.remove('open'));
+  ['pwmodal','amodal','smodal','inmodal','fnmodal','obmodal','imodal','icmodal','pimodal','modal'].forEach(i=>$(i).classList.remove('open'));
   $('app').hidden=true;$('login').hidden=false;$('l-pw').value='';$('l-err').textContent='';$('l-email').focus();
 }
 function enter(u){
@@ -894,12 +925,12 @@ function boot(){
 function buildNav(){
   const li=(ic,nm,mod,chev)=>`<li><button data-mod="${mod||''}" data-name="${esc(nm)}"><span class="ic">${ic}</span>${esc(nm)}${chev?'<span class="chev">›</span>':''}</button></li>`;
   let h='';
-  NAVS.forEach(n=>{if(n[2]==='dashboard'&&!can('dashboard.view'))return;if(n[2]==='audit-app'&&!can('eiasmkp.access'))return;if(n[2]==='pica'&&!can('pica.view'))return;if(n[2]==='incident'&&!can('incident.view'))return;h+=li(n[0],n[1],n[2],!n[2])});
+  NAVS.forEach(n=>{if(n[2]==='dashboard'&&!can('dashboard.view'))return;if(n[2]==='audit-app'&&!can('eiasmkp.access'))return;if(n[2]==='pica'&&!can('pica.view'))return;if(n[2]==='incident'&&!can('incident.view'))return;if(['insp','obs','hazard','find'].indexOf(n[2])>-1&&!can('safety.view'))return;h+=li(n[0],n[1],n[2],!n[2])});
   const adm=Object.keys(MODS).filter(k=>can(MODS[k].perm));
   if(adm.length){h+='<li class="grp">Corporate & Master Data</li>';adm.forEach(k=>{h+=li(MODS[k].icon,MODS[k].title,k)})}
   $('nav').innerHTML=h;
 }
-function showPane(id){['content','admin','auditapp','picaapp','incapp'].forEach(x=>$(x).hidden=(x!==id))}
+function showPane(id){['content','admin','auditapp','picaapp','incapp','safetyapp'].forEach(x=>$(x).hidden=(x!==id))}
 function openAudit(){
   const f=$('au-frame');
   if(f.getAttribute('src')!==EIASMKP_URL)f.src=EIASMKP_URL;     // dimuat sekali, sesi login E-IASMKP tetap hidup
@@ -917,6 +948,10 @@ function go(mod){
   if(mod==='pica'){
     if(!can('pica.view'))return toast('Anda tidak punya akses ke modul PICA.');
     showPane('picaapp');loadPica();return;
+  }
+  if(['insp','obs','hazard','find'].indexOf(mod)>-1){
+    if(!can('safety.view'))return toast('Anda tidak punya akses ke modul Safety Management.');
+    showPane('safetyapp');loadSafety(mod);return;
   }
   if(mod==='incident'){
     if(!can('incident.view'))return toast('Anda tidak punya akses ke modul Incident.');
@@ -1142,6 +1177,7 @@ function buildStatic(){
   $('quick').innerHTML=QUICK.map(q=>`<button class="qbtn" data-q="${q[2]||''}" data-name="${esc(q[1])}"><span class="i">${q[0]}</span><span>${esc(q[1])}</span><span class="chev">›</span></button>`).join('');
   $('quick').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.name==='Safety Management'&&can('safety.view')){go('insp');return}
     if(b.dataset.q)openModal(b.dataset.q);else toast('Modul '+b.dataset.name+' belum tersedia di versi ini');
   });
 }
@@ -1218,7 +1254,7 @@ $('f-cancel').onclick=closeModal;
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  closeModal();['amodal','smodal','imodal','icmodal','pimodal'].forEach(i=>$(i).classList.remove('open'));
+  closeModal();['amodal','smodal','inmodal','fnmodal','obmodal','imodal','icmodal','pimodal'].forEach(i=>$(i).classList.remove('open'));
   if(!FORCED)$('pwmodal').classList.remove('open');
 });
 $('f-save').onclick=()=>{
@@ -1302,6 +1338,7 @@ function closePica(){
 }
 
 function renderPica(d){
+  asPreRender();
   PI.cur=d;
   const p=d.pica,c=d.caps,R=PI.refs,N=R.names,isNew=!!c.isNew;
   const lab=(k,t,req)=>`<label for="pi-${k}">${esc(t)}${req?' *':''}</label>`;
@@ -1473,6 +1510,7 @@ function openIncident(id){
 function closeInc(){asClose();$('imodal').classList.remove('open')}
 
 function renderIncident(d){
+  asPreRender();
   INC.cur=d;
   const i=d.inc,c=d.caps,R=INC.refs,N=R.names,isNew=!!c.isNew,inv=d.investigation||{},st=i.Status;
   const lab=(k,t,req)=>`<label for="ic-${k}">${esc(t)}${req?' *':''}</label>`;
@@ -1729,6 +1767,22 @@ function asTouch(e){
   if(c.server){asStatus(c,'Mengetik…','');clearTimeout(c.timer);c.timer=setTimeout(()=>asRun(c),c.delay||1800)}
   else asStatus(c,'Draf disimpan otomatis di perangkat','ok');
 }
+/** Dipanggil SEBELUM isi modal diganti: simpan ketikan yang tertunda selagi isian lama masih ada di layar. */
+function asPreRender(){
+  const c=AS.cur;if(!c||!c.dirty||c.paused)return;
+  try{if(c.key)asSaveDraft(c.key,c.collect())}catch(e){}
+  if(c.server&&!c.saving)asRun(c);
+}
+/** Menunggu simpan otomatis yang tertunda atau sedang berjalan selesai (sebelum mengambil data terbaru dari server). */
+function asFlush(){
+  return new Promise(ok=>{
+    const c=AS.cur;
+    if(!c||(!c.dirty&&!c.saving)){ok();return}
+    if(c.server&&c.dirty&&!c.saving){asRun(c,ok);return}
+    if(c.saving){const iv=setInterval(()=>{if(!c.saving){clearInterval(iv);ok()}},40);return}
+    try{if(c.key)asSaveDraft(c.key,c.collect())}catch(e){}ok();
+  });
+}
 function asClose(){const c=AS.cur;if(c&&c.dirty&&c.server&&!c.saving)asRun(c,()=>{if(AS.cur===c)asStop()});else if(!c||!c.saving)asStop()}
 document.addEventListener('input',asTouch,true);
 document.addEventListener('change',asTouch,true);
@@ -1935,6 +1989,370 @@ $('icm-body').addEventListener('click',icmOnClick);
 $('icm-close').onclick=closeIcm;
 $('icm-dl').onclick=icmDownload;
 $('icmodal').addEventListener('click',e=>{if(e.target.id==='icmodal')closeIcm()});
+
+/* ---------- SAFETY MANAGEMENT: Inspeksi, Observasi, Hazard, Temuan ---------- */
+const SFM={insp:'Safety Inspection',obs:'Safety Observation',hazard:'Hazard Reporting',find:'Temuan (Findings)'};
+const SF={mode:'',kpi:null,refs:null,rows:[],counts:{},f:'',q:'',frefs:null,orefs:null,irefs:null};
+const SCLS={'Planned':'p-open','In Progress':'p-prog','Completed':'p-pend','Closed':'p-done','Cancelled':'p-rej','Overdue':'p-over','Open':'p-open','Assessed':'p-pend','In Action':'p-prog','Pending Verification':'p-pend','Reported':'p-open','Reviewed':'p-pend','Low':'p-done','Medium':'p-prog','High':'p-over','Extreme':'p-over','Sesuai':'p-done','N/A':'p-rej'};
+const sbadge=x=>x?`<span class="pbadge ${SCLS[x]||'p-over'}">${esc(x)}</span>`:'';
+const todayLocal=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const sfCall=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](TOKEN,...a));
+const sfErr=(el,e)=>{if(!sessionGone(e)&&el)el.textContent=errMsg(e)};
+const asFail=e=>String(e&&e.message||e).indexOf('SESSION_EXPIRED')>-1?'sesi berakhir, masuk kembali':errMsg(e);
+const dget=(id)=>document.getElementById(id);
+function sfKit(pfx,src,names){
+  const lab=(k,t,req)=>`<label for="${pfx}${k}">${esc(t)}${req?' *':''}</label>`;
+  const ro=(k,t,v,cls)=>`<div class="${cls||''}">${lab(k,t)}<div class="ro">${esc(v||'-')}</div></div>`;
+  return {lab,ro,
+    text:(k,t,r,req)=>r?ro(k,t,src[k]):`<div>${lab(k,t,req)}<input id="${pfx}${k}" value="${esc(src[k]||'')}" maxlength="300"></div>`,
+    area:(k,t,r,req)=>r?ro(k,t,src[k],'pfull'):`<div class="pfull">${lab(k,t,req)}<textarea class="tall sm" id="${pfx}${k}" maxlength="1500">${esc(src[k]||'')}</textarea></div>`,
+    date:(k,t,r,req)=>r?ro(k,t,String(src[k]||'').slice(0,10)):`<div>${lab(k,t,req)}<input id="${pfx}${k}" type="date" value="${esc(String(src[k]||'').slice(0,10))}"></div>`,
+    sel:(k,t,opts,r,req,nm)=>{
+      const cur=src[k]===undefined||src[k]===null?'':String(src[k]);
+      const o=(opts||[]).map(x=>typeof x==='string'||typeof x==='number'?{id:String(x),name:String(x)}:x);
+      if(r){const f=o.find(x=>x.id===cur);return ro(k,t,f?f.name:(nm&&nm[cur])||cur)}
+      if(cur&&!o.some(x=>x.id===cur))o.push({id:cur,name:(nm&&nm[cur])||cur});
+      return `<div>${lab(k,t,req)}<select id="${pfx}${k}"><option value="">${req?'Pilih…':'(kosong)'}</option>${o.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`;
+    }};
+}
+const sfCollect=(pfx,keys)=>{const r={};keys.forEach(k=>{const el=dget(pfx+k);if(el)r[k]=el.value});return r};
+function sfEv(list,can,pfx,hint){
+  return (list.length?list.map(e=>`<div class="pev"><span>📎 ${esc(e.name)}</span>${e.from?'<span class="pbadge p-open">'+esc(e.from)+'</span>':''}${e.status==='Reviewed'?'<span class="pbadge p-rej">tahap sebelumnya</span>':''}<span class="mut">${esc(e.by||'')} · ${Math.max(1,Math.round((e.size||0)/1024))} KB</span><button class="btn sec mini" type="button" data-sf-dl="${esc(e.id)}">Unduh</button></div>`).join(''):'<p class="mut">Belum ada.</p>')
+    +(can?`<div style="margin-top:8px"><label for="${pfx}file">${hint||'Unggah foto atau dokumen (JPG, PNG, WEBP, PDF, maks. 5 MB)'}</label><input id="${pfx}file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"></div>`:'');
+}
+function sfUpload(inp,entity,id,errEl,done){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  errEl.textContent='';
+  if(f.size>5*1024*1024){inp.value='';errEl.textContent='Berkas lebih dari 5 MB.';return}
+  const rd=new FileReader();
+  rd.onload=()=>asFlush().then(()=>sfCall('uploadEvidence',entity,id,f.name,f.type,String(rd.result).split(',')[1]||'')).then(()=>{toast('Berkas terunggah.');done()}).catch(e=>sfErr(errEl,e));
+  rd.readAsDataURL(f);
+}
+function sfDownload(id,errEl){sfCall('getEvidenceFile',id).then(r=>saveBlob(new Blob([b64bytes(r.base64)],{type:r.mime}),r.name)).catch(e=>sfErr(errEl,e))}
+function sfBusy(root,on){document.querySelectorAll('#'+root+' button').forEach(b=>{b.disabled=on});if(AS.cur&&AS.cur.root&&AS.cur.root.id===root)AS.cur.paused=on}
+const sfAuto=(root,key,status,collect,server)=>asStart({root:dget(root),key,status,collect,server});
+const sfSrv=(call)=>done=>call().then(()=>done(true)).catch(e=>done(false,asFail(e)));
+function sfRestore(key,applyFn,banner){
+  const dr=asLoad(key);if(!dr)return null;
+  applyFn(dr.d);const b=dget(banner);if(b){b.hidden=false;b.textContent='Draf dari perangkat dipulihkan ('+hhmm(dr.t)+').'}
+  return dr;
+}
+
+/* ----- halaman daftar ----- */
+async function loadSafety(mode){
+  SF.mode=mode;SF.f='';SF.q='';$('safetyapp').innerHTML='<p class="mut">Memuat…</p>';
+  const refsFn={insp:'inspRefs',obs:'obsRefs',hazard:'findRefs',find:'findRefs'}[mode],listFn={insp:'inspList',obs:'obsList',hazard:'findList',find:'findList'}[mode];
+  try{
+    const [refs,list,kpi]=await Promise.all([sfCall(refsFn),mode==='hazard'?sfCall(listFn,'Hazard'):sfCall(listFn),sfCall('safetyKpi')]);
+    SF.refs=refs;SF.rows=list.rows;SF.counts=list.counts;SF.kpi=kpi;
+    if(mode==='insp')SF.irefs=refs;else if(mode==='obs')SF.orefs=refs;else SF.frefs=refs;
+    paintSafety();
+  }catch(e){fail(e)}
+}
+const SCHIPS={insp:['Planned','In Progress','Overdue','Completed','Closed','Cancelled'],obs:['Reported','Reviewed','In Action','Closed','Cancelled'],
+  find:['Open','Assessed','In Action','Pending Verification','Overdue','Closed','Cancelled']};
+function skpi(v,l){return `<div class="skpi"><b>${v===null||v===undefined?'-':esc(v)}</b><span>${esc(l)}</span></div>`}
+function paintSafety(){
+  const m=SF.mode,K=SF.kpi,R=SF.refs;
+  const cards={
+    insp:skpi(K.inspection.planned,'Terjadwal')+skpi(K.inspection.overdue,'Terlambat')+skpi(K.inspection.inProgress,'Sedang berjalan')+skpi(K.inspection.completedMonth,'Selesai bulan ini')+skpi(K.inspection.compliancePct===null?null:K.inspection.compliancePct+'%','Kepatuhan rata-rata'),
+    obs:skpi(K.observation.open,'Observasi terbuka')+skpi(K.observation.month,'Bulan ini')+skpi(K.observation.atRiskPct===null?null:K.observation.atRiskPct+'%','Berisiko (bulan ini)'),
+    hazard:skpi(K.hazard.open,'Hazard terbuka')+skpi(K.hazard.month,'Dilaporkan bulan ini'),
+    find:skpi(K.finding.open,'Temuan terbuka')+skpi(K.finding.overdue,'Terlambat')+skpi(K.finding.highRisk,'Risiko High/Extreme')+skpi(K.finding.closureRate===null?null:K.finding.closureRate+'%','Tingkat penutupan')+skpi(K.finding.avgCloseDays,'Rata-rata hari tutup')}[m];
+  const canAdd=m==='insp'?R.canPlan:m==='obs'?R.canCreate:m==='hazard'?R.canCreate:false;
+  const addLbl={insp:'+ Rencana inspeksi',obs:'+ Laporkan observasi',hazard:'+ Laporkan hazard'}[m];
+  const heads={insp:['Nomor','Judul','Area','Template','Rencana','Inspektor','Hasil','Status'],obs:['Nomor','Tanggal','Jenis','Lokasi','Uraian','Pelapor','Klasifikasi','Status'],
+    hazard:['Nomor','Tanggal','Lokasi dan uraian','Risiko','PIC','Target','Status'],find:['Nomor','Tanggal','Sumber','Klasifikasi','Uraian','Risiko','PIC','Target','Status']}[m];
+  $('safetyapp').innerHTML=`<div class="adm-h"><h2>${esc(SFM[m])}</h2><div class="spacer"></div>${canAdd?`<button class="addbtn" data-sf-new="1" type="button">${addLbl}</button>`:''}</div>
+    <div class="skpis">${cards}</div><div class="pchips" id="sfchips"></div>
+    <div class="ptool"><input id="sfq" type="search" placeholder="Cari nomor, uraian, atau lokasi" aria-label="Cari" value="${esc(SF.q)}"></div>
+    <div class="tblwrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody id="sftb"></tbody></table></div>`;
+  paintSafetyList();
+}
+function paintSafetyList(){
+  const m=SF.mode,C=SF.counts,N=SF.refs.names,q=SF.q.trim().toLowerCase();
+  const chips=m==='hazard'?SCHIPS.find:SCHIPS[m];
+  $('sfchips').innerHTML=[['','Semua',C.total]].concat(chips.map(x=>[x,x,C[x]||0])).map(c=>`<button type="button" class="pchip ${SF.f===c[0]?'on':''}" data-sf-f="${esc(c[0])}">${esc(c[1])}<b>${c[2]}</b></button>`).join('');
+  const rows=SF.rows.filter(r=>{
+    if(SF.f==='Overdue'&&!r.Overdue)return false;
+    if(SF.f&&SF.f!=='Overdue'&&r.Status!==SF.f)return false;
+    if(q&&JSON.stringify(Object.values(r)).toLowerCase().indexOf(q)<0)return false;return true});
+  const od=r=>r.Overdue?'<span class="late">terlambat '+r.DaysLate+' hari</span>':'';
+  const st=r=>sbadge(r.Status)+(r.Overdue?' '+sbadge('Overdue'):'');
+  const sn=x=>esc(N.sites[x]||x||'-'),dn=x=>esc(N.depts[x]||x||'');
+  const line={
+    insp:r=>`<td>${esc(r.ID)}</td><td>${esc(r.Title)}</td><td>${esc(r.Area)}<br><span class="mut">${sn(r.Site_ID)} · ${dn(r.Dept_ID)}</span></td><td>${esc(r.Template)}<br><span class="mut">${esc(r.Frequency)}</span></td><td>${esc(r.Plan_Date)}${od(r)}</td><td>${esc(N.employees[r.Inspector_ID]||'-')}</td><td>${r.Total_Items?esc(r.Total_Items)+' butir · '+esc(r.Findings_Count||0)+' temuan'+(r.Compliance_Pct!==''&&r.Compliance_Pct!=null?' · '+esc(r.Compliance_Pct)+'%':''):'-'}</td><td>${st(r)}</td>`,
+    obs:r=>`<td>${esc(r.ID)}</td><td>${esc(r.Date)}</td><td>${esc(r.Obs_Type||'-')}</td><td>${esc(r.Location_Detail||'-')}<br><span class="mut">${sn(r.Site)}</span></td><td>${esc(String(r.Description).slice(0,90))}</td><td>${esc(r.Reporter||'')}</td><td>${r.Classification?esc(r.Classification):'<span class="mut">Belum</span>'}</td><td>${sbadge(r.Status)}</td>`,
+    hazard:r=>`<td>${esc(r.ID)}</td><td>${esc(r.Date)}</td><td>${esc(String(r.Description).slice(0,90))}<br><span class="mut">${sn(r.Site)}</span></td><td>${sbadge(r.Risk_Level)||'<span class="mut">Belum</span>'}</td><td>${esc(N.employees[r.PIC_Employee_ID]||'-')}</td><td>${esc(r.Target_Date||'-')}${od(r)}</td><td>${st(r)}</td>`,
+    find:r=>`<td>${esc(r.ID)}</td><td>${esc(r.Date)}</td><td>${esc(r.Source_Type)}${r.Source_ID?'<br><span class="mut">'+esc(r.Source_ID)+'</span>':''}</td><td>${esc(r.Finding_Class||'-')}</td><td>${esc(String(r.Description).slice(0,90))}</td><td>${sbadge(r.Risk_Level)||'<span class="mut">Belum</span>'}</td><td>${esc(N.employees[r.PIC_Employee_ID]||'-')}</td><td>${esc(r.Target_Date||'-')}${od(r)}</td><td>${st(r)}</td>`}[m];
+  $('sftb').innerHTML=rows.map(r=>`<tr data-sf-id="${esc(r.ID)}">${line(r)}</tr>`).join('')||`<tr><td colspan="9" class="mut">Tidak ada data yang cocok.</td></tr>`;
+}
+$('safetyapp').addEventListener('click',e=>{
+  const chip=e.target.closest('[data-sf-f]');if(chip){SF.f=chip.dataset.sfF;paintSafetyList();return}
+  if(e.target.closest('[data-sf-new]')){({insp:()=>openInsp(null),obs:()=>openObs(null),hazard:()=>openFind(null,true)})[SF.mode]();return}
+  const tr=e.target.closest('tr[data-sf-id]');if(!tr)return;
+  ({insp:openInsp,obs:openObs,hazard:openFind,find:openFind})[SF.mode](tr.dataset.sfId);
+});
+$('safetyapp').addEventListener('input',e=>{if(e.target.id==='sfq'){SF.q=e.target.value;paintSafetyList()}});
+
+/* ----- INSPEKSI ----- */
+const IN={cur:null,items:[]};
+const IRES=['Sesuai','Ketidaksesuaian','Unsafe Action','Unsafe Condition','Opportunity for Improvement','N/A'];
+async function openInsp(id){
+  $('in-err').textContent='';
+  try{
+    SF.irefs=SF.mode==='insp'&&SF.refs?SF.refs:await sfCall('inspRefs');
+    if(!id){renderInsp({insp:{Status:'(baru)',Frequency:'Sekali',Plan_Date:todayLocal(),Site_ID:(SF.irefs.sites[0]||{}).id||'',Dept_ID:(SF.irefs.depts[0]||{}).id||''},caps:{isNew:true,editPlan:true},items:[],findings:[],history:[],users:{}});return}
+    renderInsp(await sfCall('inspGet',id));
+  }catch(e){fail(e)}
+}
+function closeIn(){asClose();$('inmodal').classList.remove('open')}
+function renderInsp(d){IN.cur=d;IN.items=(d.items||[]).map(x=>Object.assign({},x));inDraw()}
+function inSync(){IN.items.forEach(x=>{const r=dget('iti-r-'+x.ID),m=dget('iti-m-'+x.ID);if(r)x.Result=r.value;if(m)x.Remark=m.value})}
+function inDraw(){
+  asPreRender();
+  const d=IN.cur,i=d.insp,c=d.caps,R=SF.irefs,N=R.names,isNew=!!c.isNew,K=sfKit('in-',i,N),ro=!c.editPlan;
+  $('int').innerHTML=esc(isNew?'Rencana inspeksi baru':i.ID)+(i.ID?' '+sbadge(i.Status)+(i.Overdue?' '+sbadge('Overdue'):''):'');
+  let h='<p class="draftbar" id="in-draft" hidden></p>';
+  if(i.Overdue)h+=`<p class="late">Lewat ${i.DaysLate} hari dari tanggal rencana. Status tetap ${esc(i.Status)}.</p>`;
+  h+='<div class="psec"><h3>1. Rencana inspeksi</h3><div class="pgrid">'
+    +K.text('Title','Judul inspeksi',ro,1)+K.sel('Site_ID','Site',R.sites,ro,1,N.sites)+K.sel('Dept_ID','Departemen',R.depts,ro,1,N.depts)
+    +K.text('Area','Area inspeksi',ro,1)+K.text('Object_Inspected','Objek atau unit yang diinspeksi',ro)
+    +K.sel('Template','Template checklist',R.templates,ro,1)+K.sel('Inspector_ID','Inspektor',R.employees,ro,1,N.employees)
+    +K.sel('Frequency','Frekuensi',R.frequencies,ro,1)+K.date('Plan_Date','Tanggal rencana',ro,1)+K.area('Notes','Catatan',ro)+'</div>';
+  if(!R.templates.length)h+='<p class="draftbar">Belum ada template checklist. Tambahkan di Master Data Config dengan grup "Checklist: nama template" (nilai = pertanyaan, keterangan = kategori).</p>';
+  if(i.Inspection_Date)h+=`<p class="mut">Dilaksanakan: ${esc(i.Inspection_Date)}${i.Completed_At?' · diserahkan '+esc(String(i.Completed_At).replace('T',' ').slice(0,16)):''}</p>`;
+  h+='</div>';
+  if(!isNew&&i.Status!=='Planned'&&i.Status!=='Cancelled'){
+    const fill=c.fill,done=IN.items.filter(x=>x.Result).length;
+    h+=`<div class="psec"><h3>2. Checklist (${done}/${IN.items.length} terjawab)</h3>`;
+    let cat='';
+    IN.items.forEach(x=>{
+      if(x.Category&&x.Category!==cat){cat=x.Category;h+=`<div class="pgrp">${esc(cat)}</div>`}
+      h+=`<div class="chkitem"><div class="cq"><b>${esc(x.No)}.</b> ${esc(x.Question)}</div>`
+        +(fill?`<div class="cr"><select id="iti-r-${esc(x.ID)}" aria-label="Hasil butir ${esc(x.No)}"><option value="">(pilih hasil)</option>${IRES.map(o=>`<option value="${esc(o)}" ${o===x.Result?'selected':''}>${esc(o)}</option>`).join('')}</select><textarea class="sm" id="iti-m-${esc(x.ID)}" maxlength="500" placeholder="Catatan (wajib bila tidak sesuai)" aria-label="Catatan butir ${esc(x.No)}">${esc(x.Remark||'')}</textarea></div>`
+          :`<div class="cr">${sbadge(x.Result)||'-'} <span class="ro" style="display:inline-block">${esc(x.Remark||'-')}</span></div>`)
+        +`<div class="cp">${(x.evidence||[]).map(e=>`<button type="button" class="btn sec mini" data-sf-dl="${esc(e.id)}">📷 ${esc(e.name)}</button>`).join(' ')}${fill?`<input type="file" id="iti-f-${esc(x.ID)}" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" aria-label="Foto butir ${esc(x.No)}">`:''}</div>`
+        +(x.Finding_ID?`<div class="cf">Temuan <a href="#" data-sf-find="${esc(x.Finding_ID)}">${esc(x.Finding_ID)}</a> ${sbadge(x.FindingStatus)}</div>`:'')+'</div>';
+    });
+    if(i.Status==='Completed'||i.Status==='Closed')h+=`<p class="mut">Hasil: ${esc(i.Findings_Count||0)} temuan, kepatuhan ${esc(i.Compliance_Pct)}%.</p>`;
+    h+='</div>';
+  }
+  if(d.history&&d.history.length)h+=`<div class="psec"><h3>Riwayat</h3><ul class="ptl">${d.history.map(x=>`<li>${pdt(x.Changed_At)} · ${esc(d.users[x.Changed_By]||x.Changed_By)}: ${x.From_Status?esc(x.From_Status)+' → ':''}<b>${esc(x.To_Status)}</b>${x.Note?' — '+esc(x.Note):''}</li>`).join('')}</ul></div>`;
+  const B=(a,cls,t)=>`<button class="btn ${cls}" type="button" data-in-act="${a}">${t}</button>`;
+  const btns=(isNew?B('create','pri','Buat rencana inspeksi'):(c.editPlan?B('save','pri','Simpan rencana'):''))+(c.start?B('start','ok','▶ Mulai inspeksi'):'')+(c.submit?B('submit','ok','Serahkan inspeksi'):'')+(c.cancel?B('cancel','warn','Batalkan rencana'):'');
+  if(btns)h+=`<div class="psec"><h3>Tindakan</h3>${c.cancel?'<label for="in-note">Alasan (wajib untuk membatalkan)</label><textarea id="in-note" class="sm" maxlength="500"></textarea>':''}<div class="pact">${btns}</div></div>`;
+  $('in-body').innerHTML=h;$('inmodal').classList.add('open');
+  // simpan otomatis
+  if(isNew){
+    sfAuto('in-body','in:new','in-as',()=>sfCollect('in-',INPLAN),null);
+    sfRestore('in:new',o=>asApply('in-',o),'in-draft');
+  }else if(c.fill){
+    const key='in:'+i.ID;
+    sfAuto('in-body',key,'in-as',inItems,sfSrv(()=>sfCall('inspSaveItems',i.ID,inItems(),true)));
+    sfRestore(key,arr=>(arr||[]).forEach(q=>{const r=dget('iti-r-'+q.id),m=dget('iti-m-'+q.id);if(r)r.value=q.result;if(m)m.value=q.remark}),'in-draft');
+  }else if(c.editPlan){
+    const key='in:'+i.ID;
+    sfAuto('in-body',key,'in-as',()=>sfCollect('in-',INPLAN),sfSrv(()=>sfCall('inspSave',Object.assign({ID:i.ID},sfCollect('in-',INPLAN)),true)));
+    sfRestore(key,o=>asApply('in-',o),'in-draft');
+  }else asStop();
+}
+const INPLAN=['Title','Site_ID','Dept_ID','Area','Object_Inspected','Template','Inspector_ID','Frequency','Plan_Date','Notes'];
+const inItems=()=>IN.items.map(x=>{const r=dget('iti-r-'+x.ID),m=dget('iti-m-'+x.ID);return {id:x.ID,result:r?r.value:x.Result||'',remark:m?m.value:x.Remark||''}});
+async function inAction(act){
+  const d=IN.cur,i=d.insp,c=d.caps,err=$('in-err');err.textContent='';
+  if(INB.busy)return;INB.busy=true;sfBusy('in-body',true);
+  const note=(dget('in-note')||{}).value||'';
+  try{
+    if(act==='create'){const r=await sfCall('inspCreate',sfCollect('in-',INPLAN));asClear('in:new');toast('Rencana dibuat: '+r.id);INB.busy=false;sfBusy('in-body',false);closeIn();loadSafety('insp');return}
+    if(act==='save'){await sfCall('inspSave',Object.assign({ID:i.ID},sfCollect('in-',INPLAN)));asClear('in:'+i.ID);toast('Rencana tersimpan.')}
+    if(act==='start'){if(c.editPlan)await sfCall('inspSave',Object.assign({ID:i.ID},sfCollect('in-',INPLAN)));await sfCall('inspTransition',i.ID,'In Progress','');toast('Inspeksi dimulai. Checklist siap diisi.')}
+    if(act==='submit'){inSync();await sfCall('inspSaveItems',i.ID,inItems());const r=await sfCall('inspTransition',i.ID,'Completed','');asClear('in:'+i.ID);toast(r.status==='Closed'?'Inspeksi diserahkan: tidak ada temuan, inspeksi ditutup.':'Inspeksi diserahkan. Temuan dibuat otomatis.')}
+    if(act==='cancel'){await sfCall('inspTransition',i.ID,'Cancelled',note);toast('Rencana dibatalkan.')}
+    INB.busy=false;sfBusy('in-body',false);await openInsp(i.ID);loadSafety('insp');
+  }catch(e){INB.busy=false;sfBusy('in-body',false);sfErr(err,e)}
+}
+const INB={busy:false};
+async function inItemUpload(inp){
+  const id=inp.id.replace('iti-f-','');inSync();
+  sfUpload(inp,'InspectionItem',id,$('in-err'),async()=>{
+    try{const d=await sfCall('inspGet',IN.cur.insp.ID);d.items.forEach(n=>{const o=IN.items.find(x=>x.ID===n.ID);if(o)o.evidence=n.evidence});inDraw()}catch(e){sfErr($('in-err'),e)}
+  });
+}
+$('in-close').onclick=closeIn;
+$('inmodal').addEventListener('click',e=>{
+  if(e.target.id==='inmodal'){closeIn();return}
+  const a=e.target.closest('[data-in-act]');if(a){inAction(a.dataset.inAct);return}
+  const dl=e.target.closest('[data-sf-dl]');if(dl){sfDownload(dl.dataset.sfDl,$('in-err'));return}
+  const f=e.target.closest('[data-sf-find]');if(f){e.preventDefault();openFind(f.dataset.sfFind)}
+});
+$('inmodal').addEventListener('change',e=>{if(e.target&&/^iti-f-/.test(e.target.id||''))inItemUpload(e.target)});
+
+/* ----- TEMUAN dan HAZARD ----- */
+const FN={cur:null,busy:false};
+const FNEDIT=['Finding_Class','Location_Detail','Object_Inspected','Description','Hazard_Potential','Risk_Likelihood','Risk_Consequence','Priority','Interim_Control','PIC_Employee_ID','PIC_Dept_ID','Target_Date','Corrective_Action','Action_Note'];
+async function openFind(id,newHazard){
+  $('fn-err').textContent='';
+  try{
+    SF.frefs=(SF.mode==='find'||SF.mode==='hazard')&&SF.refs&&SF.refs.classes?SF.refs:await sfCall('findRefs');
+    if(newHazard===true||!id){renderFind({finding:{Status:'(baru)',Source_Type:'Hazard',Finding_Class:'Unsafe Condition',Site:(SF.frefs.sites[0]||{}).id||'',Department:(SF.frefs.depts[0]||{}).id||''},caps:{isNew:true,editReport:true},evidence:[],history:[],linkedPica:[],users:{}});return}
+    renderFind(await sfCall('findGet',id));
+  }catch(e){fail(e)}
+}
+function closeFn(){asClose();$('fnmodal').classList.remove('open')}
+function riskText(l,c){l=+l;c=+c;if(!l||!c)return 'Belum dinilai';const s=l*c;return 'Skor '+s+' = '+(s>=17?'Extreme':s>=10?'High':s>=5?'Medium':'Low')}
+function renderFind(d){
+  asPreRender();
+  FN.cur=d;
+  const f=d.finding,c=d.caps,R=SF.frefs,N=R.names,isNew=!!c.isNew,K=sfKit('fn-',f,N);
+  const lv=['1','2','3','4','5'];
+  $('fnt').innerHTML=esc(isNew?'Laporkan hazard':f.ID)+(f.ID?' '+sbadge(f.Status)+(f.Overdue?' '+sbadge('Overdue'):'')+' '+sbadge(f.Risk_Level):'');
+  let h='<p class="draftbar" id="fn-draft" hidden></p>';
+  if(f.Overdue)h+=`<p class="late">Melewati target ${f.DaysLate} hari. Status kerja tetap ${esc(f.Status)}.</p>`;
+  if(d.source)h+=`<p class="mut">Sumber: ${esc(d.source.type)} ${esc(d.source.id)}${d.source.title?' · '+esc(d.source.title):''}</p>`;
+  else if(f.Source_Type&&f.ID)h+=`<p class="mut">Sumber: ${esc(f.Source_Type)}${f.Source_ID?' '+esc(f.Source_ID):''}</p>`;
+  const roR=!c.editReport&&!c.editAssess;
+  h+='<div class="psec"><h3>1. '+(f.Source_Type==='Hazard'?'Laporan hazard':'Temuan')+'</h3><div class="pgrid">'
+    +(isNew?K.sel('Site','Site',R.sites,false,1,N.sites)+K.sel('Department','Departemen',R.depts,false,1,N.depts):K.ro('Site','Site',N.sites[f.Site]||f.Site)+K.ro('Department','Departemen',N.depts[f.Department]||f.Department))
+    +K.sel('Finding_Class','Klasifikasi',R.classes,!(c.editReport||c.editAssess),isNew?0:1)
+    +K.text('Location_Detail','Lokasi',!c.editReport,1)+K.text('Object_Inspected','Objek atau unit',!c.editReport)
+    +K.area('Description','Uraian',!c.editReport,1)+K.area('Hazard_Potential','Potensi akibat bila tidak ditangani',!c.editReport)
+    +(isNew?K.area('Interim_Control','Tindakan segera yang sudah dilakukan',false):'')+'</div></div>';
+  if(!isNew&&(f.Status!=='Open'||c.editAssess)){
+    h+='<div class="psec"><h3>2. Penilaian risiko (HSE)</h3><div class="pgrid">'
+      +K.sel('Risk_Likelihood','Likelihood (1 sangat jarang – 5 hampir pasti)',lv,!c.editAssess,1)+K.sel('Risk_Consequence','Consequence (1 ringan – 5 fatal)',lv,!c.editAssess,1)
+      +`<div class="pfull"><b id="fn-risk">${esc(riskText(f.Risk_Likelihood,f.Risk_Consequence))}</b> <span class="mut">(1–4 Low · 5–9 Medium · 10–16 High · 17–25 Extreme)</span></div>`
+      +K.sel('Priority','Prioritas',R.priorities,!c.editAssess,0)+K.area('Interim_Control','Pengendalian sementara',!c.editAssess)+'</div></div>';
+  }
+  if(!isNew&&(['Assessed','In Action','Pending Verification','Closed'].indexOf(f.Status)>-1)){
+    const plan=c.editPlan;
+    h+='<div class="psec"><h3>3. Tindakan perbaikan</h3><div class="pgrid">'
+      +K.sel('PIC_Employee_ID','PIC penanggung jawab',R.employees,!plan,plan&&f.Status==='Assessed'?1:0,N.employees)+K.sel('PIC_Dept_ID','Departemen PIC',R.depts,!plan,0,N.depts)
+      +K.date('Target_Date','Target selesai',!plan,plan&&f.Status==='Assessed'?1:0)+K.area('Corrective_Action','Tindakan perbaikan yang harus dilakukan',!plan,plan&&f.Status==='Assessed'?1:0)+'</div></div>';
+  }
+  if(!isNew&&['In Action','Pending Verification','Closed'].indexOf(f.Status)>-1){
+    h+='<div class="psec"><h3>4. Pelaksanaan oleh PIC</h3><div class="pgrid">'+K.area('Action_Note','Hasil perbaikan',!c.editAction)+'</div></div>';
+  }
+  if(!isNew)h+=`<div class="psec"><h3>${f.Status==='Open'?'Foto atau bukti':'Bukti'}</h3>${sfEv(d.evidence,c.upload,'fn-')}</div>`;
+  if(f.Verification_Note)h+=`<p class="psec"><b>Catatan verifikasi:</b> ${esc(f.Verification_Note)}</p>`;
+  if(!isNew&&(d.linkedPica.length||c.createPica))h+=`<div class="psec"><h3>PICA terkait</h3>${d.linkedPica.map(p=>`<div class="pev"><span>${esc(p.ID)} — ${esc(p.Problem)}</span>${pbadge(p.Status)}${p.Overdue?pbadge('Overdue'):''}<button class="btn sec mini" type="button" data-fn-pica-open="${esc(p.ID)}">Buka</button></div>`).join('')||'<p class="mut">Belum ada PICA.</p>'}${c.createPica?'<div class="pact"><button class="btn sec" type="button" data-fn-act="pica">+ Eskalasi ke PICA</button></div>':''}</div>`;
+  const B=(a,cls,t)=>`<button class="btn ${cls}" type="button" data-fn-act="${a}">${t}</button>`;
+  const edit=c.editReport||c.editAssess||c.editPlan||c.editAction;
+  const btns=(isNew?B('create','pri','Kirim laporan hazard'):(edit?B('save','sec','Simpan'):''))+(c.assess?B('assess','ok','Tetapkan penilaian risiko'):'')+(c.assign?B('assign','ok','Tugaskan ke PIC'):'')
+    +(c.submit?B('submit','ok','Ajukan verifikasi'):'')+(c.verify?B('verify','ok','✔ Verifikasi dan tutup'):'')+(c.returnBack?B('return','sec','↩ Kembalikan ke PIC'):'')+(c.cancel?B('cancel','warn','Batalkan temuan'):'');
+  const note=c.verify||c.returnBack||c.cancel;
+  if(btns)h+=`<div class="psec"><h3>Tindakan</h3>${note?'<label for="fn-note">Catatan (wajib untuk mengembalikan atau membatalkan)</label><textarea id="fn-note" class="sm" maxlength="500"></textarea>':''}<div class="pact">${btns}</div></div>`;
+  if(!isNew)h+=`<div class="psec"><h3>Riwayat</h3><ul class="ptl">${d.history.map(x=>`<li>${pdt(x.Changed_At)} · ${esc(d.users[x.Changed_By]||x.Changed_By)}: ${x.From_Status&&x.From_Status!==x.To_Status?esc(x.From_Status)+' → ':''}<b>${esc(x.To_Status)}</b>${x.Note?' — '+esc(x.Note):''}</li>`).join('')}</ul></div>`;
+  $('fn-body').innerHTML=h;$('fnmodal').classList.add('open');
+  const keys=isNew?['Site','Department','Finding_Class','Location_Detail','Object_Inspected','Description','Hazard_Potential','Interim_Control']:FNEDIT;
+  const collect=()=>sfCollect('fn-',keys);
+  if(isNew){sfAuto('fn-body','fn:new','fn-as',collect,null);sfRestore('fn:new',o=>asApply('fn-',o),'fn-draft')}
+  else if(edit){
+    const key='fn:'+f.ID;
+    sfAuto('fn-body',key,'fn-as',collect,sfSrv(()=>sfCall('findSave',Object.assign({ID:f.ID},collect()),true)));
+    sfRestore(key,o=>asApply('fn-',o),'fn-draft');
+  }else asStop();
+}
+async function fnAction(act){
+  const d=FN.cur,f=d.finding,err=$('fn-err');err.textContent='';
+  if(FN.busy)return;
+  if(act==='pica'){ensurePicaRefs(()=>openPica(null,{Source_Type:'Finding',Source_ID:f.ID,Site_ID:f.Site,Dept_ID:f.Department,Problem:('Tindak lanjut temuan '+f.ID+': '+(f.Description||'')).slice(0,400),Corrective_Action:f.Corrective_Action||''}));return}
+  FN.busy=true;sfBusy('fn-body',true);
+  const g=k=>(dget('fn-'+k)||{}).value||'',note=g('note');
+  try{
+    const all=sfCollect('fn-',FNEDIT);
+    if(act==='create'){const r=await sfCall('findCreate',sfCollect('fn-',['Site','Department','Finding_Class','Location_Detail','Object_Inspected','Description','Hazard_Potential','Interim_Control']));asClear('fn:new');toast('Hazard dilaporkan: '+r.id);FN.busy=false;sfBusy('fn-body',false);closeFn();loadSafety(SF.mode==='find'?'find':'hazard');return}
+    const needSave=d.caps.editReport||d.caps.editAssess||d.caps.editPlan||d.caps.editAction;
+    if(needSave)await sfCall('findSave',Object.assign({ID:f.ID},all));
+    const T={assess:['Assessed',{Finding_Class:g('Finding_Class'),Risk_Likelihood:g('Risk_Likelihood'),Risk_Consequence:g('Risk_Consequence'),Priority:g('Priority'),Interim_Control:g('Interim_Control')}],
+      assign:['In Action',{PIC_Employee_ID:g('PIC_Employee_ID'),PIC_Dept_ID:g('PIC_Dept_ID'),Target_Date:g('Target_Date'),Corrective_Action:g('Corrective_Action')}],
+      submit:['Pending Verification',{}],verify:['Closed',{}],'return':['In Action',{}],cancel:['Cancelled',{}]}[act];
+    if(T)await sfCall('findTransition',f.ID,T[0],note,T[1]);
+    asClear('fn:'+f.ID);toast(T?'Status temuan diperbarui.':'Perubahan tersimpan.');
+    FN.busy=false;sfBusy('fn-body',false);await openFind(f.ID);if(SF.mode==='find'||SF.mode==='hazard')loadSafety(SF.mode);
+  }catch(e){FN.busy=false;sfBusy('fn-body',false);sfErr(err,e)}
+}
+$('fn-close').onclick=closeFn;
+$('fnmodal').addEventListener('click',e=>{
+  if(e.target.id==='fnmodal'){closeFn();return}
+  const a=e.target.closest('[data-fn-act]');if(a){fnAction(a.dataset.fnAct);return}
+  const dl=e.target.closest('[data-sf-dl]');if(dl){sfDownload(dl.dataset.sfDl,$('fn-err'));return}
+  const p=e.target.closest('[data-fn-pica-open]');if(p)ensurePicaRefs(()=>openPica(p.dataset.fnPicaOpen));
+});
+$('fnmodal').addEventListener('change',e=>{
+  const id=e.target&&e.target.id||'';
+  if(id==='fn-file'){sfUpload(e.target,'Finding',FN.cur.finding.ID,$('fn-err'),()=>openFind(FN.cur.finding.ID));return}
+  if(id==='fn-Risk_Likelihood'||id==='fn-Risk_Consequence'){const r=dget('fn-risk');if(r)r.textContent=riskText((dget('fn-Risk_Likelihood')||{}).value,(dget('fn-Risk_Consequence')||{}).value)}
+});
+
+/* ----- OBSERVASI ----- */
+const OB={cur:null,busy:false};
+const OBKEYS=['Obs_Type','Site','Department','Location_Detail','Activity','Description'];
+async function openObs(id){
+  $('ob-err').textContent='';
+  try{
+    SF.orefs=SF.mode==='obs'&&SF.refs&&SF.refs.types?SF.refs:await sfCall('obsRefs');
+    if(!id){renderObs({obs:{Status:'(baru)',Obs_Type:'Behavior',Site:(SF.orefs.sites[0]||{}).id||'',Department:(SF.orefs.depts[0]||{}).id||''},caps:{isNew:true,editReport:true},evidence:[],history:[],users:{},finding:null});return}
+    renderObs(await sfCall('obsGet',id));
+  }catch(e){fail(e)}
+}
+function closeOb(){asClose();$('obmodal').classList.remove('open')}
+function renderObs(d){
+  asPreRender();
+  OB.cur=d;
+  const o=d.obs,c=d.caps,R=SF.orefs,N=R.names,isNew=!!c.isNew,K=sfKit('ob-',o,N);
+  $('obt').innerHTML=esc(isNew?'Laporkan observasi':o.ID)+(o.ID?' '+sbadge(o.Status):'');
+  const typeLabel=[{id:'Behavior',name:'Perilaku (behavior)'},{id:'Condition',name:'Kondisi kerja (condition)'}];
+  let h='<p class="draftbar" id="ob-draft" hidden></p>';
+  h+='<div class="psec"><h3>1. Laporan observasi</h3><div class="pgrid">'
+    +K.sel('Obs_Type','Jenis observasi',typeLabel,!c.editReport,1)
+    +(isNew?K.sel('Site','Site',R.sites,false,1,N.sites)+K.sel('Department','Departemen',R.depts,false,1,N.depts):K.ro('Site','Site',N.sites[o.Site]||o.Site)+K.ro('Department','Departemen',N.depts[o.Department]||o.Department))
+    +K.text('Location_Detail','Lokasi',!c.editReport,1)+K.text('Activity','Aktivitas yang diamati',!c.editReport,1)
+    +K.area('Description','Uraian observasi',!c.editReport,1)+'</div>';
+  if(!isNew)h+=`<h3 style="margin-top:10px">Foto (bila tersedia)</h3>${sfEv(d.evidence,c.upload,'ob-')}`;
+  h+='</div>';
+  if(!isNew&&(c.review||o.Classification)){
+    const cls=(R.classes[o.Obs_Type]||R.classes.Behavior.concat(R.classes.Condition)).map(x=>({id:x,name:{'Safe Behavior':'Perilaku aman','At-Risk Behavior':'Perilaku berisiko','Safe Condition':'Kondisi aman','At-Risk Condition':'Kondisi berisiko'}[x]||x}));
+    h+='<div class="psec"><h3>2. Review dan klasifikasi</h3><div class="pgrid">'+K.sel('Classification','Klasifikasi',cls,!c.review,1)+K.area('Review_Note','Catatan review',!c.review);
+    if(c.review)h+=K.area('Hazard_Potential','Potensi akibat (diisi bila berisiko; menjadi isi temuan)',false)+K.area('Interim_Control','Pengendalian sementara (diisi bila berisiko)',false)+'<p class="mut pfull">Observasi berisiko otomatis membuat temuan yang masuk alur penilaian risiko, tindakan PIC, dan verifikasi HSE.</p>';
+    h+='</div></div>';
+  }
+  if(d.finding)h+=`<div class="psec"><h3>3. Temuan terkait</h3><div class="pev"><span><a href="#" data-ob-find="${esc(d.finding.ID)}">${esc(d.finding.ID)}</a></span>${sbadge(d.finding.Display_Status)}${sbadge(d.finding.Risk_Level)}<span class="mut">target ${esc(d.finding.Target_Date||'-')}</span></div></div>`;
+  if(o.Feedback)h+=`<p class="psec"><b>Umpan balik untuk pelapor:</b> ${esc(o.Feedback)}</p>`;
+  if(c.close)h+=`<div class="psec"><h3>4. Penutupan</h3><div class="pgrid">${K.area('Feedback','Umpan balik untuk pelapor (wajib)',false,1)}</div></div>`;
+  const B=(a,cls,t)=>`<button class="btn ${cls}" type="button" data-ob-act="${a}">${t}</button>`;
+  const btns=(isNew?B('create','pri','Kirim observasi'):(c.editReport?B('save','sec','Simpan'):''))+(c.review?B('review','ok','Simpan review'):'')+(c.close?B('close','ok','Tutup observasi'):'')+(c.cancel?B('cancel','warn','Batalkan'):'');
+  if(btns)h+=`<div class="psec"><h3>Tindakan</h3>${c.cancel?'<label for="ob-note">Alasan (wajib untuk membatalkan)</label><textarea id="ob-note" class="sm" maxlength="500"></textarea>':''}<div class="pact">${btns}</div></div>`;
+  if(!isNew)h+=`<div class="psec"><h3>Riwayat</h3><ul class="ptl">${d.history.map(x=>`<li>${pdt(x.Changed_At)} · ${esc(d.users[x.Changed_By]||x.Changed_By)}: ${x.From_Status&&x.From_Status!==x.To_Status?esc(x.From_Status)+' → ':''}<b>${esc(x.To_Status)}</b>${x.Note?' — '+esc(x.Note):''}</li>`).join('')}</ul></div>`;
+  $('ob-body').innerHTML=h;$('obmodal').classList.add('open');
+  const collect=()=>sfCollect('ob-',OBKEYS);
+  if(isNew){sfAuto('ob-body','ob:new','ob-as',collect,null);sfRestore('ob:new',x=>asApply('ob-',x),'ob-draft')}
+  else if(c.editReport){const key='ob:'+o.ID;sfAuto('ob-body',key,'ob-as',collect,sfSrv(()=>sfCall('obsSave',Object.assign({ID:o.ID},collect()),true)));sfRestore(key,x=>asApply('ob-',x),'ob-draft')}
+  else asStop();
+}
+async function obAction(act){
+  const d=OB.cur,o=d.obs,err=$('ob-err');err.textContent='';
+  if(OB.busy)return;OB.busy=true;sfBusy('ob-body',true);
+  const g=k=>(dget('ob-'+k)||{}).value||'',note=g('note')||g('Review_Note');
+  try{
+    if(act==='create'){const r=await sfCall('obsCreate',sfCollect('ob-',OBKEYS));asClear('ob:new');toast('Observasi dikirim: '+r.id);OB.busy=false;sfBusy('ob-body',false);closeOb();loadSafety('obs');return}
+    if(d.caps.editReport&&act!=='cancel')await sfCall('obsSave',Object.assign({ID:o.ID},sfCollect('ob-',OBKEYS)));
+    if(act==='review'){const r=await sfCall('obsTransition',o.ID,'Reviewed',g('Review_Note'),{Classification:g('Classification'),Hazard_Potential:g('Hazard_Potential'),Interim_Control:g('Interim_Control')});toast(r.findingId?'Review disimpan. Temuan '+r.findingId+' dibuat.':'Review disimpan.')}
+    if(act==='close'){await sfCall('obsTransition',o.ID,'Closed','',{Feedback:g('Feedback')});toast('Observasi ditutup.')}
+    if(act==='cancel')await sfCall('obsTransition',o.ID,'Cancelled',g('note'),{});
+    if(act==='save')toast('Perubahan tersimpan.');
+    asClear('ob:'+o.ID);OB.busy=false;sfBusy('ob-body',false);await openObs(o.ID);loadSafety('obs');
+  }catch(e){OB.busy=false;sfBusy('ob-body',false);sfErr(err,e)}
+}
+$('ob-close').onclick=closeOb;
+$('obmodal').addEventListener('click',e=>{
+  if(e.target.id==='obmodal'){closeOb();return}
+  const a=e.target.closest('[data-ob-act]');if(a){obAction(a.dataset.obAct);return}
+  const dl=e.target.closest('[data-sf-dl]');if(dl){sfDownload(dl.dataset.sfDl,$('ob-err'));return}
+  const f=e.target.closest('[data-ob-find]');if(f){e.preventDefault();openFind(f.dataset.obFind)}
+});
+$('obmodal').addEventListener('change',e=>{if(e.target&&e.target.id==='ob-file')sfUpload(e.target,'Observation',OB.cur.obs.ID,$('ob-err'),()=>openObs(OB.cur.obs.ID))});
+
 
 /* ---------- Mode offline: data tersimpan + antrean laporan ---------- */
 const PK='sims_pack',QK='sims_queue';
